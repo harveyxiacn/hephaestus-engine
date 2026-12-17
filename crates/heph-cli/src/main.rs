@@ -74,6 +74,27 @@ enum Command {
         #[arg(default_value = ".")]
         project_dir: PathBuf,
     },
+    /// Build procedural assets with the Rust Forge kernel.
+    Forge {
+        #[command(subcommand)]
+        command: ForgeCommand,
+    },
+}
+#[derive(Subcommand)]
+enum ForgeCommand {
+    /// Print the built-in Forge recipes as JSON.
+    Presets,
+    /// Build a Forge recipe and write its GLB output.
+    Build {
+        #[arg(long, conflicts_with = "recipe", required_unless_present = "recipe")]
+        preset: Option<String>,
+        #[arg(long, conflicts_with = "preset", required_unless_present = "preset")]
+        recipe: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value_t = 0)]
+        lod: usize,
+    },
 }
 #[derive(Clone, Copy, ValueEnum)]
 enum Template {
@@ -293,6 +314,41 @@ async fn run(cmd: Command) -> Result<i32> {
             heph_agent::run(&project_dir).await?;
             return Ok(0);
         }
+        Command::Forge { command } => match command {
+            ForgeCommand::Presets => {
+                let presets = heph_forge::integration::presets();
+                (serde_json::to_value(presets)?, 0, false)
+            }
+            ForgeCommand::Build {
+                preset,
+                recipe,
+                out,
+                lod,
+            } => {
+                ensure!((0..=2).contains(&lod), "lod must be 0, 1, or 2");
+                let recipe = recipe
+                    .map(|path| {
+                        let source = fs::read_to_string(path)?;
+                        heph_forge::ForgeRecipe::from_json(&source)
+                            .map_err(|e| anyhow::anyhow!(e.to_string()))
+                    })
+                    .transpose()?;
+                let output = heph_forge::integration::BuildRequest {
+                    preset,
+                    recipe,
+                    lod,
+                }
+                .build()
+                .map_err(|e| anyhow::anyhow!(e.to_string()))?;
+                if let Some(parent) = out.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    fs::create_dir_all(parent)?;
+                }
+                fs::write(&out, &output.glb)?;
+                let mut result = serde_json::to_value(output.metadata)?;
+                result["out"] = json!(out);
+                (result, 0, true)
+            }
+        },
     };
     if compact {
         println!("{v}")

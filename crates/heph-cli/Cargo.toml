@@ -15,6 +15,7 @@ heph-verify = {path="../heph-verify"}
 heph-sim = {path="../heph-sim"}
 heph-format = {path="../heph-format"}
 heph-workspace = {path="../heph-workspace"}
+heph-forge = {path="../heph-forge"}
 clap = {version="4",features=["derive"]}
 tokio = {version="1",features=["full"]}
 tempfile = "3"

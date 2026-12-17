@@ -39,6 +39,8 @@ struct Service {
     tickets: Mutex<BTreeMap<[u8; 32], Ticket>>,
     issued: Mutex<Vec<Instant>>,
     clients: Arc<Semaphore>,
+    studio: bool,
+    forge: Arc<Semaphore>,
     _lock: fs::File,
 }
 pub struct Server {
@@ -91,6 +93,8 @@ impl Server {
                 tickets: Mutex::default(),
                 issued: Mutex::default(),
                 clients: Arc::new(Semaphore::new(4)),
+                studio: studio.is_some(),
+                forge: Arc::new(Semaphore::new(2)),
                 _lock: lock,
             }),
             studio,
@@ -118,6 +122,12 @@ impl Server {
     pub async fn run(self) -> Result<()> {
         let s = self.service;
         let mut app = Router::new()
+            .route(
+                "/v1/forge/presets",
+                get(async || Body(heph_forge::integration::presets())),
+            )
+            .route("/v1/forge/build", axum::routing::post(forge))
+            .route("/v1/forge/glb", axum::routing::post(forge))
             .route("/v1/ws/bridge", get(upgrade))
             .route("/v1/{*path}", get(api).post(api))
             .layer(axum::extract::DefaultBodyLimit::max(17 * 1024 * 1024))
@@ -179,8 +189,94 @@ fn local(origin: &str) -> bool {
                 .is_some_and(|v| v.parse::<u16>().is_ok())
     })
 }
+// A hosted Studio may build in memory without receiving project credentials.
+// Browsers usually omit Origin on a same-origin GET, but send Fetch Metadata.
+fn studio_forge(s: &Service, req: &Request) -> bool {
+    let h = req.headers();
+    if !s.studio
+        || h.contains_key("authorization")
+        || !matches!(
+            req.uri().path(),
+            "/v1/forge/presets" | "/v1/forge/build" | "/v1/forge/glb"
+        )
+        || h.get("sec-fetch-site")
+            .is_some_and(|site| site != "same-origin")
+    {
+        return false;
+    }
+    let Some(host) = h.get("host").and_then(|v| v.to_str().ok()) else {
+        return false;
+    };
+    if host != format!("127.0.0.1:{}", s.port) && host != format!("localhost:{}", s.port) {
+        return false;
+    }
+    match h.get("origin") {
+        Some(origin) => *origin == format!("http://{host}"),
+        None => {
+            req.method() == Method::GET
+                && h.get("sec-fetch-site")
+                    .is_some_and(|site| site == "same-origin")
+        }
+    }
+}
+
+async fn forge(
+    State(s): State<Shared>,
+    uri: Uri,
+    Body(request): Body<heph_forge::integration::BuildRequest>,
+) -> Response {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    let Ok(permit) = s.forge.clone().try_acquire_owned() else {
+        return fail(429, "HEPH-FORGE-BUSY", "Forge is busy, try again shortly");
+    };
+    let result = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        let output = request.build()?;
+        if uri.path() == "/v1/forge/glb" {
+            let name: String = output
+                .metadata
+                .name
+                .chars()
+                .take(96)
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || c == '-' {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
+                .collect();
+            let filename = format!(
+                r#"attachment; filename="{name}-lod{}.glb""#,
+                output.metadata.lod
+            );
+            Ok::<_, heph_forge::ForgeError>(
+                (
+                    [
+                        ("content-type", "model/gltf-binary"),
+                        ("content-disposition", filename.as_str()),
+                    ],
+                    output.glb,
+                )
+                    .into_response(),
+            )
+        } else {
+            let mut json = json!(output.metadata);
+            json["glbBase64"] = Value::String(STANDARD.encode(output.glb));
+            Ok(Body(json).into_response())
+        }
+    })
+    .await;
+    match result {
+        Ok(Ok(response)) => response,
+        Ok(Err(err)) => fail(422, "HEPH-FORGE-INVALID", &err.to_string()),
+        Err(_) => fail(500, "HEPH-FORGE-FAILED", "Forge worker failed"),
+    }
+}
+
 async fn auth(State(s): State<Shared>, req: Request, next: Next) -> Response {
     if req.uri().path() != "/v1/ws/bridge"
+        && !studio_forge(&s, &req)
         && req
             .headers()
             .get("authorization")

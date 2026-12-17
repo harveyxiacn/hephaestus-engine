@@ -77,7 +77,7 @@ const TOOLS: &[(&str, &str, &str, &str)] = &[
     (
         "",
         "tools.enable",
-        "Enable xr, 2d or web",
+        "Enable xr, 2d, web or forge",
         "pack packs:a enable:a",
     ),
     (
@@ -101,6 +101,13 @@ const TOOLS: &[(&str, &str, &str, &str)] = &[
         "outDir scene",
     ),
     ("web", "bridge.status", "Inspect bridge", "playId"),
+    ("forge", "forge.presets", "List built-in Forge recipes", ""),
+    (
+        "forge",
+        "forge.build",
+        "Build a Forge recipe into the project assets directory",
+        "preset recipe:o lod:i",
+    ),
 ];
 fn schema(name: &str, description: &str, fields: &str) -> Value {
     let mut props = json!({});
@@ -347,9 +354,9 @@ impl Gateway {
                     match serde_json::from_value::<Vec<String>>(list) {
                         Ok(names)
                             if !names.is_empty()
-                                && names
-                                    .iter()
-                                    .all(|n| matches!(n.as_str(), "xr" | "2d" | "web")) =>
+                                && names.iter().all(|n| {
+                                    matches!(n.as_str(), "xr" | "2d" | "web" | "forge")
+                                }) =>
                         {
                             let before = self.packs.len();
                             self.packs.extend(names);
@@ -357,7 +364,7 @@ impl Gateway {
                             json!({"ok":true,"enabled":self.packs})
                         }
                         _ => {
-                            json!({"ok":false,"error":{"code":"HEPH-CONTRACT-RANGE","message":"Expected xr, 2d or web"}})
+                            json!({"ok":false,"error":{"code":"HEPH-CONTRACT-RANGE","message":"Expected xr, 2d, web or forge"}})
                         }
                     }
                 } else if name == "explain.get" {
@@ -370,6 +377,12 @@ impl Gateway {
                     } else {
                         json!({"ok":true,"guide":GUIDE})
                     }
+                } else if name == "forge.presets" {
+                    json!({"ok":true,"presets":heph_forge::integration::presets()})
+                } else if name == "forge.build" {
+                    self.call(name, a).await.unwrap_or_else(|_| {
+                        json!({"ok":false,"error":{"code":"HEPH-IO-DAEMON-DISCONNECTED","message":"Local daemon unavailable"}})
+                    })
                 } else {
                     self.call(name,a).await.unwrap_or_else(|_|json!({"ok":false,"error":{"code":"HEPH-IO-DAEMON-DISCONNECTED","message":"Local daemon unavailable"}}))
                 };

@@ -135,6 +135,18 @@ fn shared_workspace() {
         json!({"frame":{"tracking":1,"head":{"p":[0,1600,0],"q":{"idx":3,"v":[0,0,0]}}}}),
     );
     a.call("play.step", json!({}));
+    a.call("tools.enable", json!({"pack":"forge"}));
+    let presets = a.call("forge.presets", json!({}));
+    assert_eq!(presets["presets"].as_array().unwrap().len(), 6);
+    assert_eq!(presets["presets"][0]["recipe"]["name"], "gate_arch");
+    let forged = a.call(
+        "forge.build",
+        json!({"lod":1,"recipe":{"name":"agent_box","root":{"kind":"box","size":[1.0,1.0,1.0]}}}),
+    );
+    assert_eq!(forged["lod"], 1);
+    assert_eq!(forged["stats"]["lodTriangles"].as_array().unwrap().len(), 3);
+    let asset = temp.path().join(forged["assetPath"].as_str().unwrap());
+    assert_eq!(&fs::read(asset).unwrap()[..4], b"glTF");
     for uri in [
         "scene/main",
         "project/manifest",
@@ -168,7 +180,7 @@ fn shared_workspace() {
     // The original process hosted the daemon. B can reopen the persisted head.
     assert_eq!(
         b.call("project.status", json!({}))["revision"],
-        merged["revision"]
+        forged["revision"]
     );
     b.call("workspace.revert", json!({"toSeq":rev}));
     assert_ne!(b.call("scene.read", json!({}))["doc"]["name"], "Lab");

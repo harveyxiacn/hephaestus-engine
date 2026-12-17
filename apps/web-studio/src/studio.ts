@@ -28,6 +28,21 @@ export interface DaemonSettings {
   token: string;
 }
 
+export interface ForgePreset {
+  name: string;
+  recipe: Record<string, unknown>;
+}
+
+interface ForgeResult {
+  name: string;
+  lod: number;
+  contentHash: string;
+  glbHash: string;
+  buildMs: number;
+  stats: { hullVertices: number; hullTriangles: number };
+  glbBase64: string;
+}
+
 export const MODES: PresentationMode[] = ['2d', '3d', 'vr', 'ar', 'mr'];
 
 type Topic = 'scene' | 'selection' | 'hover' | 'status' | 'log' | 'patch' | 'mode' | 'conn' | 'scenes' | 'camera' | 'forge';
@@ -176,6 +191,31 @@ export class Studio {
     this.busy = false;
     this.bridge.frameAll();
     this.addLog('info', 'scene', `Scene → ${this.doc?.name ?? id}`);
+  }
+
+  private async forgeRequest<T>(path: string, body?: unknown): Promise<T> {
+    const headers = new Headers();
+    const remote = this.conn === 'daemon';
+    if (remote && this.daemon.token) headers.set('Authorization', `Bearer ${this.daemon.token}`);
+    if (body) headers.set('Content-Type', 'application/json');
+    const url = new URL(`/v1/forge/${path}`, remote ? this.daemon.url : location.origin);
+    const res = await fetch(url, { headers, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) });
+    if (!res.headers.get('content-type')?.includes('application/json')) {
+      throw new Error(res.ok || res.status === 404 ? '请用 heph serve --studio 打开锻造功能' : (await res.text()).slice(0, 320));
+    }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message ?? res.statusText);
+    return data;
+  }
+
+  forgePresets(): Promise<ForgePreset[]> {
+    return this.forgeRequest('presets');
+  }
+
+  async forgeBuild(recipe: unknown, lod: number) {
+    const { glbBase64, ...metadata } = await this.forgeRequest<ForgeResult>('build', { recipe, lod });
+    const bytes = Uint8Array.from(atob(glbBase64), c => c.charCodeAt(0));
+    return { ...metadata, buffer: bytes.buffer };
   }
 
   toggleForge(open = !this.forgeOpen): void {

@@ -207,7 +207,7 @@ impl Engine {
             "engine":VERSION,"version":VERSION,"project":m.id,
             "revision":self.ws.head_seq(),"treeHash":self.ws.tree_hash(),
             "playIds":self.plays.keys().collect::<Vec<_>>(),"sessionId":session,
-            "mode":mode,"capabilities":["scene","simulation","xr","threejs","bridge"],
+            "mode":mode,"capabilities":["scene","simulation","xr","threejs","bridge","forge"],
             "session":{"playId":id,"scene":p.path,"tick":p.tick(),"hz":m.sim.fixed_hz,
                 "paused":p.paused,"timeScale":1,"engine":VERSION,
                 "simContract":m.sim.sim_contract,"determinism":m.sim.determinism}
@@ -302,6 +302,38 @@ impl Engine {
                 self.plays.insert(key.clone(), play);
                 self.active = key.clone();
                 json!({"playId":key,"scene":path,"revision":seq})
+            }
+            "forge.build" => {
+                use base64::{Engine as _, engine::general_purpose::STANDARD};
+                let mut args = a.clone();
+                let fields = args.as_object_mut().context("expected Forge arguments")?;
+                fields.remove("session");
+                fields.remove("playId");
+                let output = serde_json::from_value::<heph_forge::integration::BuildRequest>(args)?
+                    .build()?;
+                let path = format!("assets/forge/{}.glb", output.metadata.glb_hash);
+                if let Some(existing) = self.ws.read_file_at(seq, &path)? {
+                    ensure!(
+                        existing == output.glb,
+                        "Forge asset path occupied by different content"
+                    );
+                }
+                let result = self.ws.commit(&WriteRequest {
+                    actor: actor.clone(),
+                    session: session.clone(),
+                    ops: vec![WriteOp::PutBinary {
+                        path: path.clone(),
+                        content: STANDARD.encode(output.glb),
+                    }],
+                    ..Default::default()
+                })?;
+                if result.revision != seq {
+                    self.refresh()?;
+                }
+                let mut v = json!(output.metadata);
+                v["assetPath"] = json!(path);
+                v["revision"] = json!(result.revision);
+                v
             }
             "scene.patch" => self.patch(a, &id, &session)?,
             "workspace.lease.acquire" | "workspace.lease.release" => {

@@ -945,6 +945,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "heph-daemon",
+ "heph-forge",
  "reqwest",
  "serde_json",
  "tempfile",
@@ -959,6 +960,7 @@ dependencies = [
  "clap",
  "heph-agent",
  "heph-daemon",
+ "heph-forge",
  "heph-format",
  "heph-sim",
  "heph-verify",
@@ -987,6 +989,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "futures-util",
+ "heph-forge",
  "heph-format",
  "heph-math",
  "heph-schema",
@@ -1121,6 +1124,7 @@ dependencies = [
 name = "heph-workspace"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "blake3",
  "heph-format",
  "heph-schema",

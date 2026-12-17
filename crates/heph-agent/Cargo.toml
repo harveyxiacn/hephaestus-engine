@@ -10,6 +10,7 @@ workspace = true
 serde_json = "1"
 anyhow = "1"
 heph-daemon = {path="../heph-daemon"}
+heph-forge = {path="../heph-forge"}
 reqwest = {version="0.12",default-features=false,features=["json"]}
 tokio = {version="1",features=["full"]}
 [dev-dependencies]

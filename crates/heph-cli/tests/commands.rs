@@ -64,3 +64,34 @@ fn commands() {
     let html = fs::read_to_string(out.join("index.html")).unwrap();
     assert!(html.contains("data:text/javascript;base64,") && html.contains("new T.WebGLRenderer"));
 }
+
+#[test]
+fn forge_commands() {
+    let temp = tempfile::tempdir().unwrap();
+    let out = temp.path().join("gate.glb");
+    let presets = heph(&["forge", "presets"], 0);
+    let presets = presets.as_array().unwrap();
+    assert_eq!(presets.len(), 6);
+    assert_eq!(presets[0]["name"], "gate_arch");
+    assert!(presets[0]["recipe"]["root"].is_object());
+
+    let output = heph(
+        &[
+            "forge",
+            "build",
+            "--preset",
+            "gate_arch",
+            "--out",
+            out.to_str().unwrap(),
+            "--lod",
+            "1",
+        ],
+        0,
+    );
+    assert_eq!(output["name"], "gate_arch");
+    assert_eq!(output["lod"], 1);
+    assert!(output["contentHash"].as_str().unwrap().len() == 64);
+    assert!(output["glbHash"].as_str().unwrap().len() == 64);
+    assert!(output["stats"]["lodTriangles"][1].as_u64().unwrap() > 0);
+    assert_eq!(&fs::read(out).unwrap()[..4], b"glTF");
+}

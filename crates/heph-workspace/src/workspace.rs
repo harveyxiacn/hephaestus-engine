@@ -38,6 +38,11 @@ pub enum WriteOp {
         path: String,
         content: String,
     },
+    /// Base64-encoded binary asset, committed through the normal policy and lease checks.
+    PutBinary {
+        path: String,
+        content: String,
+    },
     Delete {
         path: String,
     },
@@ -45,9 +50,10 @@ pub enum WriteOp {
 impl WriteOp {
     pub fn path(&self) -> &str {
         match self {
-            WriteOp::Patch { path, .. } | WriteOp::Put { path, .. } | WriteOp::Delete { path } => {
-                path
-            }
+            WriteOp::Patch { path, .. }
+            | WriteOp::Put { path, .. }
+            | WriteOp::PutBinary { path, .. }
+            | WriteOp::Delete { path } => path,
         }
     }
 }
@@ -1099,7 +1105,7 @@ impl Workspace {
             match op {
                 WriteOp::Patch { .. } if path.ends_with(".scene.json") => "scene.patch",
                 WriteOp::Patch { .. } => "file.patch",
-                WriteOp::Put { .. } => "file.write",
+                WriteOp::Put { .. } | WriteOp::PutBinary { .. } => "file.write",
                 WriteOp::Delete { .. } => "file.delete",
             }
         };
@@ -1343,13 +1349,27 @@ impl Workspace {
                     ));
                     work.insert(path.clone(), Some(applied.doc.to_canonical_bytes()));
                 }
-                WriteOp::Put { content, .. } => {
+                WriteOp::Put { content, .. } | WriteOp::PutBinary { content, .. } => {
                     scopes.push(Scope::File {
                         path: path.clone(),
                         entity: None,
                         component: None,
                     });
-                    let bytes = if path.ends_with(".json") {
+                    let bytes = if matches!(op, WriteOp::PutBinary { .. }) {
+                        use base64::{Engine as _, engine::general_purpose::STANDARD};
+                        if path.ends_with(".json") {
+                            return Err(WorkspaceError::new(
+                                ErrorCode::ContractSchemaInvalid,
+                                "binary write requires a non-JSON path",
+                            ));
+                        }
+                        STANDARD.decode(content).map_err(|_| {
+                            WorkspaceError::new(
+                                ErrorCode::ContractSchemaInvalid,
+                                "invalid base64 asset",
+                            )
+                        })?
+                    } else if path.ends_with(".json") {
                         heph_format::canonicalize(content)?.into_bytes()
                     } else {
                         content.clone().into_bytes()
