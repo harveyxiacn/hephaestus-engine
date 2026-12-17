@@ -5,11 +5,13 @@ import {
   BoxGeometry,
   BufferGeometry,
   Color,
+  DirectionalLight,
   EdgesGeometry,
   Euler,
   FogExp2,
   Float32BufferAttribute,
   Group,
+  HemisphereLight,
   Line,
   LineBasicMaterial,
   LineSegments,
@@ -42,6 +44,7 @@ import type {
 } from '@heph/api';
 import type { BridgeAdapter, Unsubscribe } from './adapters/types';
 import { lerpPose } from './math';
+import { GlbAsset, loadGlbFromArrayBuffer, loadGlbFromUrl, setGroupWireframe, type GlbStats } from './glb';
 import { buildNode, ResourceCache, uidOf, type BuiltNode } from './sceneBuilder';
 import {
   isXRModeSupported,
@@ -161,6 +164,15 @@ export class HephThreeBridge implements Bridge {
   private ro: ResizeObserver | undefined;
   private readonly cleanups: Array<() => void> = [];
   private firstFramed = false;
+
+  // GLB preview (Forge asset workshop)
+  private glb: GlbAsset | undefined;
+  private glbLights: Group | undefined;
+  private glbBounds: Box3Helper | undefined;
+  private wireframe = false;
+  private showBounds = false;
+  private glbToken = 0;
+  private readonly glbCbs = new Set<(stats: GlbStats | null) => void>();
 
   constructor(opts: HephThreeBridgeOptions) {
     this.container = opts.container;
@@ -367,6 +379,8 @@ export class HephThreeBridge implements Bridge {
     for (const off of this.xrButtons) off();
     this.cleanups.length = 0;
     this.controls?.dispose();
+    this.clearGlbPreview();
+    this.glbCbs.clear();
     this.clearNodes();
     this.cache.disposeAll();
     for (const h of [this.selBox, this.hovBox]) {
@@ -557,6 +571,110 @@ export class HephThreeBridge implements Bridge {
     return !!this.doc?.entities.some((e) => e.components.grid);
   }
 
+  // ───────────────────────────── GLB preview ─────────────────────────────
+
+  /**
+   * Previews a `.glb` (ArrayBuffer or URL) in place of the scene world. The previous preview is released.
+   * Resolves with mesh/vertex/triangle/bounds stats; the newest call wins when calls race.
+   */
+  async previewGlb(bufferOrUrl: ArrayBuffer | string): Promise<GlbStats> {
+    const token = ++this.glbToken;
+    const asset = typeof bufferOrUrl === 'string' ? await loadGlbFromUrl(bufferOrUrl) : await loadGlbFromArrayBuffer(bufferOrUrl);
+    if (this.disposed || token !== this.glbToken) {
+      asset.release();
+      throw new Error('GLB preview superseded');
+    }
+    this.releaseGlb();
+    this.glb = asset;
+    this.worldRoot.visible = false;
+    this.scene.add(asset.group);
+    setGroupWireframe(asset.group, this.wireframe);
+    this.ensureGlbLights().visible = true;
+    this.syncGlbBounds();
+    this.syncViewportGrid();
+    this.frameAll();
+    for (const cb of this.glbCbs) cb(asset.stats);
+    return asset.stats;
+  }
+
+  /** Removes the GLB preview, frees its resources and restores the scene world. */
+  clearGlbPreview(): void {
+    this.glbToken++;
+    const had = !!this.glb;
+    this.releaseGlb();
+    this.worldRoot.visible = true;
+    if (this.glbLights) this.glbLights.visible = false;
+    if (this.disposed) return;
+    if (had) {
+      this.frameAll();
+      for (const cb of this.glbCbs) cb(null);
+    }
+  }
+
+  getGlbStats(): GlbStats | null { return this.glb?.stats ?? null; }
+  hasGlbPreview(): boolean { return !!this.glb; }
+
+  onGlbPreview(cb: (stats: GlbStats | null) => void): Unsubscribe {
+    this.glbCbs.add(cb);
+    return () => this.glbCbs.delete(cb);
+  }
+
+  setWireframe(on: boolean): void {
+    this.wireframe = on;
+    if (this.glb) setGroupWireframe(this.glb.group, on);
+  }
+
+  getWireframe(): boolean { return this.wireframe; }
+
+  setShowBounds(on: boolean): void {
+    this.showBounds = on;
+    this.syncGlbBounds();
+  }
+
+  getShowBounds(): boolean { return this.showBounds; }
+
+  private releaseGlb(): void {
+    if (this.glbBounds) {
+      this.glbBounds.removeFromParent();
+      this.glbBounds.geometry.dispose();
+      (this.glbBounds.material as Material).dispose();
+      this.glbBounds = undefined;
+    }
+    const a = this.glb;
+    this.glb = undefined;
+    a?.release();
+  }
+
+  private syncGlbBounds(): void {
+    if (this.glbBounds) {
+      this.glbBounds.removeFromParent();
+      this.glbBounds.geometry.dispose();
+      (this.glbBounds.material as Material).dispose();
+      this.glbBounds = undefined;
+    }
+    if (!this.glb || !this.showBounds) return;
+    const b = this.glb.stats.bounds;
+    const helper = new Box3Helper(new Box3(new Vector3(...b.min), new Vector3(...b.max)), 0x4fd0a0);
+    helper.userData['nonPickable'] = true;
+    helper.name = 'heph:glb-bounds';
+    this.helpers.add(helper);
+    this.glbBounds = helper;
+  }
+
+  private ensureGlbLights(): Group {
+    if (!this.glbLights) {
+      const g = new Group();
+      g.name = 'heph:glb-lights';
+      g.userData['nonPickable'] = true;
+      const sun = new DirectionalLight(0xffffff, 2.2);
+      sun.position.set(6, 10, 8);
+      g.add(new HemisphereLight(0xdfe8f5, 0x3a3f46, 1.4), sun);
+      this.scene.add(g);
+      this.glbLights = g;
+    }
+    return this.glbLights;
+  }
+
   // ───────────────────────────── cameras ─────────────────────────────
 
   private freeCamera(): PerspectiveCamera | OrthographicCamera {
@@ -610,6 +728,10 @@ export class HephThreeBridge implements Bridge {
     const box = new Box3();
     const tmp = new Box3();
     this.scene.updateMatrixWorld(true);
+    if (this.glb) {
+      box.setFromObject(this.glb.group);
+      if (!box.isEmpty()) return box;
+    }
     for (const node of this.nodes.values()) {
       const tags = node.entity.tags ?? [];
       if (tags.includes('world') || tags.includes('backdrop') || !node.obj.visible) continue;

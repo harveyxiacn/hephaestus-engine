@@ -30,7 +30,7 @@ export interface DaemonSettings {
 
 export const MODES: PresentationMode[] = ['2d', '3d', 'vr', 'ar', 'mr'];
 
-type Topic = 'scene' | 'selection' | 'hover' | 'status' | 'log' | 'patch' | 'mode' | 'conn' | 'scenes' | 'camera';
+type Topic = 'scene' | 'selection' | 'hover' | 'status' | 'log' | 'patch' | 'mode' | 'conn' | 'scenes' | 'camera' | 'forge';
 
 /** Studio controller: owns bridge + adapter, mirrors state for the UI panels. */
 export class Studio {
@@ -49,6 +49,7 @@ export class Studio {
   readonly log: LogEntry[] = [];
   daemon: DaemonSettings = { url: 'http://127.0.0.1:47610', token: '' };
   busy = false;
+  forgeOpen = false;
 
   private offs: Unsubscribe[] = [];
   private local: LocalSimAdapter | undefined;
@@ -78,6 +79,7 @@ export class Studio {
       this.emit('hover');
     });
     this.bridge.onModeChange(() => this.emit('mode'));
+    this.bridge.onGlbPreview(() => this.emit('forge'));
     await this.connectLocal('kart');
     await this.adapter.play();
   }
@@ -174,6 +176,11 @@ export class Studio {
     this.busy = false;
     this.bridge.frameAll();
     this.addLog('info', 'scene', `Scene → ${this.doc?.name ?? id}`);
+  }
+
+  toggleForge(open = !this.forgeOpen): void {
+    this.forgeOpen = open;
+    this.emit('forge');
   }
 
   setMode(mode: PresentationMode): void {

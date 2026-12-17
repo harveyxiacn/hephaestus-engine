@@ -1,0 +1,15 @@
+[package]
+name = "heph-forge"
+version.workspace = true
+edition.workspace = true
+description = "Heph Forge: deterministic AI-native procedural modeling kernel with SDF booleans, LODs, colliders and glTF 2.0 (.glb) export"
+license = "MIT OR Apache-2.0"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+blake3 = { workspace = true }
+thiserror = { workspace = true }

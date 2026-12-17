@@ -135,7 +135,12 @@ npm run dev
 
 ---
 
-## 5. 参与贡献与许可
+## 5. 贡献者与开源许可
+
+Hephaestus Engine 是一个 **Human + Multi-Agent Vibe Coding** 协同开源项目，完整团队与分工见 [CONTRIBUTORS.md](CONTRIBUTORS.md)：
+
+- **Project Creator**：Harvey Xia ([@harveyxiacn](https://github.com/harveyxiacn))
+- **AI Agent Core Team**：**Gemini 4 Neon**（总编排主控）· **Claude Opus 5.5**（总架构 / Workspace & Verify）· **GPT-6.3 Astra**（Rust 确定性内核 / Daemon / CLI / MCP / Script）· **DeepSeek V4.1**（Agent 契约 / WASM / Forge 建模内核 / 示例）· **Claude Sonnet 5.5**（Three.js 桥接 / Web Studio）
 
 欢迎提交 Issue 与 Pull Request，贡献规范请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
 本项目采用 **MIT** 或 **Apache-2.0** 双重开源许可，你可以任选其一使用。

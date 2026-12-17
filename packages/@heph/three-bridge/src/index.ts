@@ -28,5 +28,16 @@ export { lerp, lerpVec3, slerpQuat, lerpPose, quatFromAxisAngle, quatMul, quatRo
 export { blake3Hex, digestOf, treeHashOf, makeFrame } from './local/digest';
 export { SCENARIOS } from './local/scenarios';
 export { ResourceCache } from './sceneBuilder';
+export {
+  GlbAsset,
+  loadGlbFromArrayBuffer,
+  loadGlbFromUrl,
+  validateGlbHeader,
+  computeGlbStats,
+  setGroupWireframe,
+  disposeGroup,
+} from './glb';
+export type { GlbStats, GlbHeader } from './glb';
+
 
 

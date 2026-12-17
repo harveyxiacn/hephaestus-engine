@@ -14,3 +14,4 @@
 | [0006](0006-tauri-editor-same-protocol.md) | Heph Studio = Tauri + TS 前端 + 同协议客户端 | 已接受 | 编辑器不是第二套系统，而是协议的第一个人类客户端 |
 | [0007](0007-evidence-gated-changes.md) | 证据门禁的变更：Claim → Evidence → Gate | 已接受 | "完成"必须由可验证的证据解除声明，而不是自报 |
 | [0008](0008-xr-spatial-and-threejs-bridge.md) | 统一 2D/3D/VR/AR/MR 空间输入边界与 Three.js 网页桥接 | 已接受 | XR 输入量化进入确定性模拟；Three.js 作为网页一等 cosmetic 渲染客户端与 WebXR 承载层 |
+| [0009](0009-heph-forge-and-aaa-tier.md) | 三层渲染演进（Tier 0/1/2，含 3A HD 档）与 AI 原生资产锻造子系统 Heph Forge | 已接受 | 愿景升级为“上至 3A、下至 2D/Web/XR”；3A 的瓶颈在资产供给，故以纯 Rust、确定性、配方驱动的 `heph-forge` 供给游戏就绪资产，Blender 经 glTF/OpenUSD 桥接 |

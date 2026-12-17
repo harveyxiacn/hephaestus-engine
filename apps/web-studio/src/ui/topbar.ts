@@ -37,6 +37,12 @@ export function mountTopbar(root: HTMLElement, studio: Studio): void {
   const stepBtn = mkBtn('Step', 'Advance exactly 1 tick', () => void studio.step(1));
   const resetBtn = mkBtn('Reset', 'Reset to tick 0', () => void studio.reset());
 
+  const forgeBtn = h('button.btn', { type: 'button', title: 'Forge asset workshop: inspect .glb models', 'aria-pressed': 'false', onClick: () => studio.toggleForge() }, 'Forge');
+  studio.on('forge', () => {
+    forgeBtn.classList.toggle('on', studio.forgeOpen || studio.bridge.hasGlbPreview());
+    forgeBtn.setAttribute('aria-pressed', String(studio.forgeOpen));
+  });
+
   connSel.addEventListener('change', async () => {
     if (connSel.value === 'local') {
       await studio.connectLocal(studio.sceneId);
@@ -115,6 +121,7 @@ export function mountTopbar(root: HTMLElement, studio: Studio): void {
     h('div.group', null, h('span.lbl', null, 'Presentation'), modeBox, xrSlot),
     h('div.group', null, camBox),
     h('div.spacer'),
+    h('div.group', null, forgeBtn),
     h('div.group', null, h('span.lbl', null, 'Source'), connDot, connSel, daemonBox),
     h('div.group.transport', null, playBtn, pauseBtn, stepBtn, resetBtn),
   );

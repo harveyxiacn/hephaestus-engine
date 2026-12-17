@@ -1,0 +1,19 @@
+[package]
+name = "heph-script"
+version.workspace = true
+edition.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+boa_engine = { version = "0.22", default-features = false }
+heph-schema = { path = "../heph-schema" }
+heph-verify = { path = "../heph-verify" }
+oxc_allocator = "0.163"
+oxc_ast = "0.163"
+oxc_ast_visit = "0.163"
+oxc_parser = "0.163"
+oxc_span = "0.163"
+serde.workspace = true
+serde_json.workspace = true

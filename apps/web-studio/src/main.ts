@@ -6,6 +6,7 @@ import { mountTree } from './ui/tree';
 import { mountInspector } from './ui/inspector';
 import { mountBottom } from './ui/bottom';
 import { mountViewportOverlay } from './ui/viewport';
+import { mountForge } from './ui/forge';
 
 async function boot(): Promise<void> {
   const app = document.getElementById('app');
@@ -27,6 +28,7 @@ async function boot(): Promise<void> {
   mountInspector(right, studio);
   mountBottom(bottom, studio);
   mountViewportOverlay(center, studio);
+  mountForge(center, studio);
 
   studio.addLog('info', 'boot', 'Offline demo ready — deterministic LocalSim, no daemon required.');
   studio.addLog('info', 'boot', 'Tip: pick VR / AR / MR to use the desktop XR simulator; open the Agent terminal for commands.');

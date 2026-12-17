@@ -1,8 +1,9 @@
 # 产品愿景与需求文档（PRD）
 
-> 状态：草案 v0.2 · 2026-12-17 · 仅设计，未实现
+> 状态：草案 v0.3 · 2026-12-17 · 仅设计，未实现
 > 关联：[product/02 竞争定位](02-competitive-positioning.md) · [product/03 画像与剧本](03-personas-and-scenarios.md) · [product/04 多模态与 Three.js 剧本](04-multimodal-2d-3d-xr-threejs-scenarios.md) · [research/02 Talos 分析](../research/02-talos-engine-analysis.md)
 > v0.2 变更：合入 2D / 3D / VR / AR / MR 呈现愿景（§1.2）、Web 3D / Three.js 开发者画像（§2.1）、FR-N1～FR-N10「XR 与 Web/Three.js 嵌入」（§5.14）与 XR NFR（§6.1）；决策依据 [ADR-0008](../adr/0008-xr-spatial-and-threejs-bridge.md)（已接受）、[architecture/13](../architecture/13-xr-spatial-and-web-threejs.md)、[agent/06](../agent/06-xr-2d-threejs-agent-tools.md)。
+> **v0.3 变更（战略升级）**：① 愿景升级为 **“上至 3A 高质量游戏，下至普通 2D / Web / XR 游戏”** 全覆盖，正式移除“不做 3A”非目标，引入 **Tier 0（2D/Web/Three.js）→ Tier 1（原生 wgpu S 档）→ Tier 2（原生 3A HD 档）** 三层渲染演进（§1.3、FR-E3/E9～E16）；② 引入 AI 原生资产锻造子系统 **Heph Forge（`heph-forge`）**（§1.4、§5.15 FR-O1～O12、§6.2）。决策依据 [ADR-0009](../adr/0009-heph-forge-and-aaa-tier.md)（已接受）、[architecture/04](../architecture/04-rendering.md)、[architecture/14](../architecture/14-heph-forge-rust-ai-dcc.md)。
 
 ---
 
@@ -12,6 +13,7 @@
 
 - **使命**：构建一个 **Agent 原生**的游戏引擎——引擎的每一种能力都是可发现、可调用、可验证、可回滚的命令；Agent 的每一次修改都带着"我改了什么、为什么、怎么证明它是对的"。
 - **一句话定位**：*The agent-first game engine with proof-carrying changes.*（给 AI Agent 使用的、每次修改都可证明的游戏开发引擎。）
+- **覆盖范围**：**上至 3A 高质量游戏，下至普通 2D / Web / XR 游戏**——同一个确定性世界、同一套项目数据，通过三层渲染（Tier 0/1/2）与导出目标切换画质与平台；由 AI 原生资产锻造子系统 Heph Forge 供给从小游戏到 3A 的游戏就绪资产。
 - **对标的现实**：Talos Engine 已经证明了这个品类可行，并把"工具广度、自动试玩、确定性、文档密度"立了很高的门槛。Hephaestus 不做"功能表更长"的模仿者，而是在 **验证闭环、跨架构确定性、多 Agent 并发、开放格式与跨平台一致** 四处做得更强，并用公开的基准证明。
 
 ### 1.1 产品原则（决策准绳）
@@ -25,6 +27,8 @@
 7. **人类不被降级为二等公民**：编辑器是同一协议的第一个人类客户端；不做"只有 Agent 能用"的功能。
 8. **文档即产物**：工具说明、Schema、规则、错误码、配方由同一注册表生成，CI 检查一致性。
 9. **一个确定性世界，多种呈现**：2D、3D、VR、AR、MR 只是同一个 `sim-core` 世界的不同呈现与输入设备；XR 设备数据在进入模拟前被量化为可录制的输入（`XRInputFrame`），渲染客户端（wgpu、Three.js）永远只读。
+10. **画质分层、数据不分叉**：Tier 0/1/2 共享同一场景、材质与资产源；降档只损失效果，不损失玩法与数据；任何高层特性只有在具备降档路径与基准证据后才可对外宣称。
+11. **配方是资产的源**：程序化与 AI 生成的资产以文本配方（`*.forge.json`）为源、网格为可重算缓存；配方可 diff、可合并、字节可复现。
 
 ### 1.2 呈现形态愿景：2D / 3D / VR / AR / MR 与 Web
 
@@ -32,7 +36,7 @@
 
 | 呈现 | 用户看到的 | 关键承诺 | 首次可用 |
 |---|---|---|---|
-| **3D** | 桌面窗口 / 浏览器（WebGPU）中的 3D 游戏与仿真 | 主线场景；S 档渲染 + 无头 refraster 验证 | P1 |
+| **3D** | 桌面窗口 / 浏览器（WebGPU）中的 3D 游戏与仿真 | 主线场景；Tier 1 渲染 + 无头 refraster 验证；Tier 2（3A 档）P3 起 | P1（Tier 1）/ P3（Tier 2） |
 | **2D** | 精灵、瓦片地图、像素完美相机、2D 光照与平面物理 | 与 3D 同一项目结构、脚本、验证栈；`2d` 工具包 | P2 |
 | **VR** | 头显内 6DoF 头/手柄/手部交互 | **没有头显也能开发与验证**：合成设备 + 桌面 XR 模拟模式 + `xr` 工具包；舒适度有规则与证据 | P2（WebXR）/ P3（OpenXR 原生） |
 | **AR** | 手机/头显上把内容放到真实平面与锚点 | 现实世界查询走"神谕输入"，录制后可在 CI 中无设备回放 | P2/P3 |
@@ -40,6 +44,28 @@
 | **Web / Three.js** | 已有 Three.js 应用中嵌入 Hephaestus 世界；可分享的网页；Agent 给出的只读观察链接 | `@heph/three-bridge` 只读同步 + `web-threejs` 导出 + `apps/web-studio` | P1（实时桥）/ P2（嵌入与导出） |
 
 边界（详见 §2.2 非目标）：不自研 XR 运行时/合成器；Three.js 不是权威模拟、不替代 Studio 的 wgpu 视口；浏览器 XR 在 P2 走 Three.js（`renderer.xr` + `VRButton`/`ARButton`），wgpu + WebGPU 的 WebXR 路径待绑定稳定后另立 ADR。
+
+### 1.3 画质与规模愿景：上至 3A，下至 2D / Web / XR
+
+> **一句话**：一个项目，三层画质；从浏览器里的 2D 小游戏，到中高端独显上的 3A 级开放世界，都是同一个引擎、同一套验证闭环。（[architecture/04](../architecture/04-rendering.md) §1）
+
+| 层 | `render.tier` | 面向 | 代表能力 | 首次可用 |
+|---|---|---|---|---|
+| **Tier 0 · Lite** | `lite` | 2D / Web（Three.js、WebGL2、低端 WebGPU）/ 移动级 XR / 低端核显 | 2D 通道、Three.js 客户端、烘焙光照、Impostor、精灵烘焙 | P1（完整于 P2） |
+| **Tier 1 · S** | `S` | 原生 wgpu 标准档；核显到中端独显；WebGPU | PBR 聚类前向、CSM 阴影、IBL、后处理、LOD | P0/P1 |
+| **Tier 2 · HD（3A）** | `HD` | 原生中高端独显 | Meshlet 虚拟几何、实时 GI、VSM、大世界流式与 HLOD、虚拟纹理、TAA/TSR、体积云雾、FFT 海洋、GPU 骨骼动画、布料、破坏、Sequencer | P3（T2a）/ P3–P4（T2b） |
+
+- **宣称需证据**：3A 是正式产品目标；但每个 Tier 2 特性只有在具备能力探测、Tier 1 回退、两档差异报告与公开基准后才对外宣称（ADR-0007 / ADR-0009）。
+- **阶段约束不是方向限制**：P0–P2 集中交付 Tier 0/1 与验证闭环，同时以 Heph Forge 为 Tier 2 准备资产数据（Meshlet/HLOD/碰撞/烘焙）；Tier 2 自 P3 分批交付。
+- **渲染永远是 cosmetic**：更高画质不改变确定性契约；影响玩法的破坏块、布料碰撞等仍在 sim 域求值。
+
+### 1.4 AI 原生资产锻造：Heph Forge
+
+> **一句话**：用 Rust 写的、面向 AI Agent 的开源建模与资产锻造工具——输入文本配方，输出带 UV、LOD、Meshlet、碰撞体与 PBR 贴图的游戏就绪资产；字节可复现、可 diff、可并发、带测量。（[architecture/14](../architecture/14-heph-forge-rust-ai-dcc.md)）
+
+- **定位**：不是“Rust 重写 Blender”，而是无头、批量、确定性的资产锻造厂；程序化建筑/道具/岩石/载具/破坏碎块与外部资产的批量“游戏化”是主场景。
+- **与 Blender 的分工**：雕刻、重拓扑、绑定、关键帧动画、路径追踪仍由 Blender 等 DCC 完成，经 glTF 2.0 / OpenUSD 以“密封源资产”进入 Forge 配方，再由 Forge 完成 LOD/Meshlet/碰撞/烘焙。
+- **形态**：引擎内建导入器与 Provider、`forge` CLI、独立 MCP 服务器（`forge.*` 工具包）、Forge Web（浏览器预览）与 Forge Studio（桌面）；Apache-2.0 OR MIT 开源，可独立于引擎使用。
 
 ---
 
@@ -56,12 +82,15 @@
 | P1 | **Web 3D / Three.js 开发者** | 已在用 Three.js / R3F 做产品页、可视化、数字孪生或网页游戏的前端工程师与创意开发者；有成熟的渲染与美术管线，但缺少"可回放、可验证、可联机"的玩法/仿真内核 | "不换掉我的 Three.js 前端，把确定性内核接进来；Agent 改的场景能实时推到我的页面；一键出 WebXR" |
 | P1 | **XR 内容团队（VR/AR/MR 培训、展陈、小型游戏）** | 常常没有足够头显做 CI；被设备碎片化与晕动症返工拖慢 | "没有头显也能写、能测、能回放；舒适度有数字；同一项目覆盖 Web 与原生头显" |
 | P2 | **教育者与学生** | 教学场景需要零安装、低门槛、可分享 | "浏览器里能跑、能导出、能协作" |
+| P1 | **技术美术 / 程序化内容团队** | 负责资产管线、模块化套件与程序化生成的 TA；被 Blender 脚本维护、版本漂移、不可复现的导出拖慢 | "配方进 Git、产物可复现、批量生成 LOD/碰撞/Meshlet，Agent 也能安全地改" |
+| P2（P3 起升 P1） | **中大型工作室 / 3A 方向团队** | 做高画质原生游戏的图形、技术美术与工具团队 | "虚拟几何、实时 GI、大世界流式不与可验证、多 Agent 协作互斥；开放格式、不被锁定" |
 
 > Web 3D / Three.js 开发者的端到端剧本见 [product/04](04-multimodal-2d-3d-xr-threejs-scenarios.md) §1.4（剧本 S4），XR 剧本见 §1.3（S3）；接入步骤见 [guides/quickstart](../guides/quickstart-ai-agent-and-threejs.md)。
 
 ### 2.2 明确非目标（至少在第一、二阶段）
 
-- 不做照片级 3A 大作画质对标（不追 Talos HD 的虚拟几何/光追 GI/影视级渲染上限；目标是"风格化、清晰、跨平台一致的好看"）。
+- ~~不做照片级 3A 大作画质对标~~ —— **v0.3 已移除**：3A（Tier 2）是正式目标（§1.3、ADR-0009）。保留的阶段约束：P0–P2 不交付、不宣称 Tier 2 特性；任何阶段都不在缺少降档路径与基准证据时对外宣称画质特性。
+- 不把 Heph Forge 做成通用 DCC：不做数字雕刻、手工重拓扑、骨骼绑定与权重绘制、关键帧动画编辑、NURBS/B-rep CAD、离线路径追踪；不读写 `.blend`；不自研完整 OpenUSD 组合引擎（这些经 Blender / OpenUSD / glTF 桥接，见 [architecture/14](../architecture/14-heph-forge-rust-ai-dcc.md) §6）。
 - 不做主机平台、手机原生发布（路线图后段探索）。
 - 不内置大模型、不绑定模型供应商（"bring your own assistant"；编辑器内 AI 框可选接任意 Provider 或本地助手）。
 - 不做 UGC 平台 / 应用商店运营。
@@ -87,6 +116,8 @@
 | J8 | 我已有一个 Three.js 网站/应用 | 把 Hephaestus 的确定性世界嵌进来，Agent 改场景时页面实时更新 | 不重写前端，也能获得回放、证据与联机 |
 | J9 | 我在做 VR/AR/MR 内容，但团队头显不够、CI 里没有设备 | 用合成设备与脚本化位姿驱动 XR 玩法测试，并量化舒适度 | XR 改动和普通改动一样"带证据交付" |
 | J10 | 我想把同一个项目分别发到桌面、浏览器和头显 | 由 `presentation` 配置与导出目标切换呈现，而不是分叉代码 | 一套内容、多端一致 |
+| J11 | 我需要大量风格统一的建筑、道具、岩石，却没有美术人力 | 让 Agent 用 Heph Forge 写配方、批量生成变体，并自带 LOD/碰撞/贴图 | 资产直接可用、可追溯、改参数就能重生成 |
+| J12 | 我的游戏从网页原型做大到原生高画质版本 | 在同一项目里从 Tier 0/1 升到 Tier 2，并知道哪些资产缺 Meshlet/HLOD | 不重写、不换引擎，画质升级带差异报告 |
 
 ---
 
@@ -95,10 +126,10 @@
 | 阶段 | 主题 | 用户得到什么 |
 |---|---|---|
 | **P0 — 可证明的内核**（0–3 月） | 协议 + 内核 + 无头 | `heph` 能建项目、校验、无头运行、确定性回放；MCP 核心工具可用；编辑器尚未成形 |
-| **P1 — 垂直切片**（3–9 月） | 能玩、能看、能修 | S 档 3D 渲染、地形基础、角色控制器、TS 行为、热重载、`check.run`（静态 + PlayAgent）、Web 预览；`XRInputFrame` + 合成设备 + 桌面 XR 模拟；`@heph/three-bridge` 实时只读桥与 `apps/web-studio` 观察页 |
-| **P2 — Agent 原生 Beta**（9–18 月） | 完整闭环 + 多 Agent + 导出 | 证据门禁、15 工具包（含 `xr`/`2d`/`web`）、世界生成、UI/音频、载具、Win/Linux/Web 导出、基准公开；2D 完整工具面；WebXR VR（经 Three.js）、`web-threejs` 导出与 WASM 嵌入 |
-| **P3 — 规模与 HD**（18–30 月） | 更好看、能联机、能做大 | HD 渲染特性、回滚多人 + 导出游戏入网、GD 数据导入、Sequencer、培训插件；OpenXR 原生（PCVR）、MR 透视与持久锚点、WebXR AR 完整 |
-| **P4 — 生态**（30 月+） | 插件与资产市场、在线服务、移动端探索 | 第三方插件、共享资产库、匹配/专用服务器（视情况） |
+| **P1 — 垂直切片**（3–9 月） | 能玩、能看、能修 | Tier 1（S 档）3D 渲染与 Tier 0 网页路径、地形基础、角色控制器、TS 行为、热重载、`check.run`（静态 + PlayAgent）、Web 预览；`XRInputFrame` + 合成设备 + 桌面 XR 模拟；`@heph/three-bridge` 实时只读桥与 `apps/web-studio` 观察页；**Heph Forge F1 内核**（配方 IR、CSG/SDF、半边编辑、UV、LOD、凸包、glb、`forge` CLI + MCP 核心） |
+| **P2 — Agent 原生 Beta**（9–18 月） | 完整闭环 + 多 Agent + 导出 | 证据门禁、15 工具包（含 `xr`/`2d`/`web`）+ `forge` 包、世界生成、UI/音频、载具、Win/Linux/Web 导出、基准公开；2D 完整工具面（Tier 0 完整）；WebXR VR（经 Three.js）、`web-threejs` 导出与 WASM 嵌入；**Forge F2**（建筑/道具/岩石生成器、材质图与烘焙、凸分解、USDA、Forge Web/Studio） |
+| **P3 — 规模与 3A（Tier 2）**（18–30 月） | 更好看、能联机、能做大 | **Tier 2 T2a**（Meshlet 虚拟几何、探针 GI、VSM、大世界流式与 HLOD、虚拟纹理、TAA/TSR、体积云、FFT 海洋、GPU 骨骼动画、Sequencer 实时）、**Forge F3**（Meshlet DAG、HLOD、破坏碎块、载具生成、USD 旁路、Blender 插件）、回滚多人 + 导出游戏入网、GD 数据导入、培训插件；OpenXR 原生（PCVR）、MR 透视与持久锚点、WebXR AR 完整 |
+| **P4 — 生态**（30 月+） | 插件与资产市场、在线服务、移动端探索 | **Tier 2 T2b**（硬件光追增强、布料、破坏、Sequencer 离线）、Forge F4（第三方算子插件、共享配方库）、第三方插件、共享资产库、匹配/专用服务器（视情况） |
 
 > 详细里程碑与出口条件见 [delivery/01](../delivery/01-roadmap-milestones.md)。
 
@@ -175,12 +206,20 @@
 |---|---|---|---|
 | FR-E1 | wgpu 渲染器（Vulkan/DX12/Metal/WebGPU）；WGSL；HDR 线性、聚类前向+、PBR（金属/粗糙度、清漆、布料 sheen、自发光） | P0 | 视觉证据 + 渲染测试 |
 | FR-E2 | 阴影（级联太阳 + 聚光图集）、IBL、环境天空、自动曝光、色调映射（AgX 类）、泛光、色彩分级体积、FXAA/超分辨率（P1） | P0/P1 | 视觉证据 |
-| FR-E3 | 两档画质：S（标准，面向弱 GPU/Web）与 HD（虚拟几何、GI、体积云、海洋等，阶段 P3） | P0/P3 | 基准 |
+| FR-E3 | 三层画质：Tier 0 Lite（2D/Web/Three.js/移动级 XR）、Tier 1 S（原生 wgpu 标准档，默认）、Tier 2 HD（3A 档）；`render.tier: "lite" \| "S" \| "HD"`；三层共享场景/材质/资产源，降档不改变数据语义 | P1/P1/P3 | 基准 + `view.compare` 分层差异报告 |
 | FR-E4 | 材质文件 `*.material.json` 与着色器文件 `*.shader.wgsl`（带声明式参数、静态成本计量、错误行列提示） | P1 | 规则 + 工具测试 |
 | FR-E5 | 纹理流送与大世界分块加载 | P1/P2 | 基准 |
 | FR-E6 | 无头参考光栅器（CPU，确定性）用于 CI 截图与像素快照 | P1 | 规格测试 |
 | FR-E7 | 渲染永不进入确定性哈希（cosmetic 域） | P0 | 设计审查 + 测试 |
 | FR-E8 | 体积云（P3）；FFT 海洋（P2 简化版、P3 完整版）；VFX 粒子与气体场 | P2/P3 | 视觉 + 基准 |
+| FR-E9 | **Tier 2 虚拟几何**：Meshlet 簇 DAG、GPU 驱动剔除、可见性缓冲、小三角形软件光栅；缺 Meshlet 数据时规则 `render-meshlet-missing` 提示经 Forge 重新锻造 | P3 | 基准（高密度城市场景）+ 降档测试 |
+| FR-E10 | **Tier 2 实时 GI**：探针 GI + 屏幕空间追踪（T2a）；硬件光线查询增强 GI/反射/阴影（T2b，能力探测） | P3/P4 | 视觉证据 + 基准 |
+| FR-E11 | **Tier 2 虚拟阴影贴图（VSM）**：虚拟分辨率、页缓存、与 Meshlet 剔除共用簇数据；降档到 CSM | P3 | 视觉 + 基准 |
+| FR-E12 | **大世界流式**：世界分区 + HLOD + 异步上传 + 相机相对渲染 + 软件虚拟纹理（与 FR-E5 衔接）；高速穿越无可见空洞 | P3 | 基准（开放世界穿越） |
+| FR-E13 | **时域抗锯齿与超分**（TAA + 时域超分）、局部曝光、最多 3,072 灯 | P3 | 视觉 + 基准 |
+| FR-E14 | **角色与表现**：GPU 骨骼动画与大群体实例化动画（T2a）；cosmetic 布料（T2b；影响玩法的布料在 sim 域） | P3/P4 | 视觉 + 基准 |
+| FR-E15 | **破坏**：Forge 预切碎块 + 运行时连接图断裂；影响玩法的碎块在 sim 域（进入哈希），细碎屑为 cosmetic | P3/P4 | 确定性测试 + 视觉 |
+| FR-E16 | **Sequencer**：相机/动画/事件/后处理轨道的时间轴（项目 JSON），实时播放（T2a）与离线高质量帧序列（T2b）；事件轨在 sim 域确定执行；三层均可播放 | P3/P4 | 规格测试 + 视觉 |
 
 ### 5.6 F. 世界生成
 
@@ -206,6 +245,7 @@
 | FR-G5 | 第三方生成（3D/音频/音乐）通过 Provider 接口：先搜后生成、先报价、账本、审批令牌 | P2 | 治理测试 |
 | FR-G6 | 程序化音频合成（`audio.synth`）与资产质量测量（`asset.fidelity`：面数/包围盒/材质/纹素密度） | P1 | 工具测试 |
 | FR-G7 | 批量实例化与 `heph cook` 预压缩 | P1 | 基准 |
+| FR-G8 | `*.forge.json` 配方作为一等源资产（`importer:"forge"`），烹饪时求值；外部网格缺少目标 Tier 所需数据时由 Forge 自动游戏化（详见 §5.15） | P1 | 导入夹具 + 规则 |
 
 ### 5.8 H. 音频、UI、2D 与输入
 
