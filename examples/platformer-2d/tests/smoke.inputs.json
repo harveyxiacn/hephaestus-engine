@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "description": "platformer-2d 导出冒烟输入（120 tick）：先原地落到地面，再向右行走。",
+  "totalTicks": 120,
+  "preset": "keyboard_mouse",
+  "segments": [
+    {
+      "fromTick": 0,
+      "ticks": 60,
+      "hold": { "move_x": 0.0, "move_y": 0.0, "jump": false, "interact": false, "pause": false }
+    },
+    {
+      "fromTick": 60,
+      "ticks": 60,
+      "hold": { "move_x": 1.0, "move_y": 0.0, "jump": false, "interact": false, "pause": false }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "formatVersion": 1,
+  "description": "XR 空间实验室桌面模拟 / 回放输入：右手控制器靠近 Cube_A、按下 select 抓取、移动到 WallAnchor、释放。",
+  "mode": "sim",
+  "referenceSpace": "local-floor",
+  "totalTicks": 240,
+  "preset": "keyboard_mouse_xr",
+  "tracks": {
+    "head": [
+      { "fromTick": 0, "ticks": 240, "pos": [0.0, 1.6, 0.0], "rot": [0, 0, 0, 1] }
+    ],
+    "leftHand": [
+      { "fromTick": 0, "ticks": 240, "pos": [-0.25, 1.1, -0.4], "rot": [0, 0, 0, 1] }
+    ],
+    "rightHand": [
+      { "fromTick": 0, "ticks": 45, "pos": [0.0, 1.6, 0.0], "rot": [0, 0, 0, 1] },
+      { "fromTick": 45, "ticks": 45, "pos": [0.0, 0.9, -0.55], "rot": [0, 0, 0, 1] },
+      { "fromTick": 90, "ticks": 60, "pos": [0.8, 1.3, -1.2], "rot": [0, 0, 0, 1] },
+      { "fromTick": 150, "ticks": 90, "pos": [0.8, 1.3, -1.2], "rot": [0, 0, 0, 1] }
+    ]
+  },
+  "events": [
+    { "tick": 90, "hand": "right", "action": "select", "value": true, "holdTicks": 1 },
+    { "tick": 150, "hand": "right", "action": "select", "value": false, "holdTicks": 1 }
+  ]
+}

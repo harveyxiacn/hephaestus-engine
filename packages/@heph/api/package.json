@@ -1,0 +1,11 @@
+{
+  "name": "@heph/api",
+  "version": "0.1.0",
+  "description": "Hephaestus engine contract types for TypeScript (scene, entity, components, frames, XR input, behaviours)",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" }
+}

@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "id": "com.example.platformer2d",
+  "name": "platformer-2d",
+  "displayName": "Platformer 2D",
+  "version": "0.1.0",
+  "startScene": "scenes/main.scene.json",
+  "mode": "2d",
+  "dimensions": ["2d"],
+  "sim": {
+    "fixedHz": 60,
+    "determinism": "strict",
+    "simContract": "1",
+    "maxTicksPerFrame": 4,
+    "physics": { "velocityIterations": 8, "positionIterations": 4, "broadphase": "sweep-prune", "ccd": true }
+  },
+  "render": {
+    "backend": "threejs",
+    "tier": "S",
+    "antiAliasing": "none",
+    "tonemap": "neutral",
+    "shadowCascades": 1,
+    "maxLights": 16
+  },
+  "layers": { "world": 1, "player": 2, "prop": 4, "trigger": 8 },
+  "input": "input/actions.json",
+  "accessibility": { "assists": [] },
+  "export": {
+    "targets": ["web", "threejs"],
+    "web": { "backend": "threejs", "outDir": "dist/web" },
+    "threejs": { "outDir": "dist/threejs", "externalThree": true },
+    "smoke": { "ticks": 120, "inputs": "tests/smoke.inputs.json" }
+  },
+  "telemetry": { "crashUpload": "off" },
+  "plugins": [],
+  "contentHashAlgorithm": "blake3-256"
+}

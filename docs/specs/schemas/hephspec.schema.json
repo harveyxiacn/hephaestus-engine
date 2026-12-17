@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hephaestus.dev/schemas/hephspec.schema.json",
+  "title": "Hephaestus Spec (*.hephspec.json)",
+  "description": "可执行的验证规格（docs/agent/03-verification-stack.md §3.1）。步骤动作见 oneOf；表达式为白名单表达式。",
+  "type": "object",
+  "required": ["formatVersion", "name", "scene", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "type": "integer", "const": 1 },
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "description": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "always": { "type": "boolean", "default": false, "description": "在影响图选择中总是运行（冒烟）" },
+    "dependsOn": { "type": "array", "items": { "type": "string" }, "description": "依赖的其他规格 id（先运行）" },
+    "scene": { "type": "string", "pattern": "^(scenes|game|world)/[A-Za-z0-9_./-]+$" },
+    "setup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seed": { "type": "integer", "default": 0 },
+        "audio": { "enum": ["null", "device"], "default": "null" },
+        "render": { "enum": ["auto", "refraster", "gpu"], "default": "auto" },
+        "spawn": { "type": "string", "description": "出生点/玩家实体 uid 或 \"player\"" },
+        "patches": { "type": "array", "items": { "$ref": "#/$defs/patch" } },
+        "startTick": { "type": "integer", "minimum": 0, "default": 0 }
+      }
+    },
+    "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+    "asserts": { "type": "array", "items": { "$ref": "#/$defs/assert" } },
+    "artifacts": { "type": "array", "items": { "type": "string" }, "description": "要保留在证据中的 capture/query 标签" },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "maxTicks": { "type": "integer", "minimum": 1, "default": 7200 }, "timeoutS": { "type": "integer", "minimum": 1, "default": 120 } }
+    }
+  },
+  "$defs": {
+    "expr": { "type": "string", "description": "白名单表达式，如 player.pos.z < -19、race.state == 'running'、saved.speed > 10" },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uid", "component", "path", "value"],
+      "properties": { "uid": { "type": "string" }, "component": { "type": "string" }, "path": { "type": "string" }, "value": {} }
+    },
+    "step": {
+      "type": "object",
+      "required": ["do"],
+      "properties": { "id": { "type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$" }, "do": { "enum": ["input", "press", "release", "wait", "waitUntil", "assert", "set", "spawn", "despawn", "teleport", "emit", "drive", "navigate", "query", "capture", "checkpoint", "xrPose"] } },
+      "allOf": [
+        { "if": { "properties": { "do": { "const": "input" } } }, "then": { "properties": { "hold": { "type": "object", "additionalProperties": { "type": ["number", "boolean"] } }, "press": { "type": "object" }, "key": { "type": "string" }, "mouse": { "type": "object" }, "touch": { "type": "object" }, "ticks": { "type": "integer", "minimum": 1, "default": 1 } }, "required": ["ticks"] } },
+        { "if": { "properties": { "do": { "const": "press" } } }, "then": { "properties": { "actions": { "type": "array", "items": { "type": "string" } }, "key": { "type": "string" } } } },
+        { "if": { "properties": { "do": { "const": "release" } } }, "then": { "properties": { "actions": { "type": "array", "items": { "type": "string" } }, "key": { "type": "string" } } } },
+        { "if": { "properties": { "do": { "const": "wait" } } }, "then": { "properties": { "ticks": { "type": "integer", "minimum": 1 } }, "required": ["ticks"] } },
+        { "if": { "properties": { "do": { "const": "waitUntil" } } }, "then": { "properties": { "expr": { "$ref": "#/$defs/expr" }, "maxTicks": { "type": "integer", "minimum": 1 }, "onTimeout": { "enum": ["fail", "continue"], "default": "fail" } }, "required": ["expr", "maxTicks"] } },
+        { "if": { "properties": { "do": { "const": "assert" } } }, "then": { "properties": { "expect": { "$ref": "#/$defs/expect" } }, "required": ["expect"] } },
+        { "if": { "properties": { "do": { "const": "set" } } }, "then": { "$ref": "#/$defs/patch" } },
+        { "if": { "properties": { "do": { "const": "spawn" } } }, "then": { "properties": { "prefab": { "type": "string" }, "at": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }, "save": { "type": "string" } }, "required": ["prefab", "at"] } },
+        { "if": { "properties": { "do": { "const": "despawn" } } }, "then": { "properties": { "uid": { "type": "string" }, "ref": { "type": "string" } }, "required": ["uid"] } },
+        { "if": { "properties": { "do": { "const": "teleport" } } }, "then": { "properties": { "uid": { "type": "string" }, "to": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 } }, "required": ["uid", "to"] } },
+        { "if": { "properties": { "do": { "const": "emit" } } }, "then": { "properties": { "event": { "type": "string" }, "payload": { "type": "object" }, "target": { "type": "string" } }, "required": ["event"] } },
+        { "if": { "properties": { "do": { "const": "drive" } } }, "then": { "properties": { "bot": { "enum": ["drive_along_road", "chase", "manual"], "default": "drive_along_road" }, "to": { "type": "string" }, "maxSeconds": { "type": "number", "minimum": 0.1 }, "throttle": { "type": "number", "minimum": 0, "maximum": 1 } }, "required": ["to", "maxSeconds"] } },
+        { "if": { "properties": { "do": { "const": "navigate" } } }, "then": { "properties": { "to": { "type": "string" }, "maxSeconds": { "type": "number", "minimum": 0.1 } }, "required": ["to", "maxSeconds"] } },
+        { "if": { "properties": { "do": { "const": "query" } } }, "then": { "properties": { "expr": { "$ref": "#/$defs/expr" }, "save": { "type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$" } }, "required": ["expr", "save"] } },
+        { "if": { "properties": { "do": { "const": "capture" } } }, "then": { "properties": { "camera": {}, "label": { "type": "string" }, "overlays": { "type": "array", "items": { "type": "string" } } }, "required": ["label"] } },
+        { "if": { "properties": { "do": { "const": "checkpoint" } } }, "then": { "properties": { "name": { "type": "string" } }, "required": ["name"] } },
+        { "if": { "properties": { "do": { "const": "xrPose" } } }, "then": { "properties": { "head": { "type": "object" }, "leftHand": { "type": "object" }, "rightHand": { "type": "object" }, "ticks": { "type": "integer", "minimum": 1, "default": 1 } } } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "assert": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$" },
+        "message": { "type": "string" },
+        "severity": { "enum": ["error", "warning"], "default": "error" },
+        "expr": { "$ref": "#/$defs/expr" },
+        "console": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "level": { "enum": ["error", "warn", "info"], "default": "error" }, "count": { "type": "integer", "minimum": 0 }, "max": { "type": "integer", "minimum": 0 } }
+        },
+        "audio": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["event"],
+          "properties": { "event": { "type": "string" }, "minCount": { "type": "integer", "minimum": 0 }, "maxCount": { "type": "integer", "minimum": 0 }, "withinTicks": { "type": "integer", "minimum": 0 }, "bus": { "type": "string" } }
+        },
+        "feel": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["metric", "op", "value"],
+          "properties": { "metric": { "type": "string" }, "op": { "enum": ["<", "<=", ">", ">=", "==", "!=", "approx"] }, "value": { "type": "number" }, "tolerance": { "type": "number", "minimum": 0 } }
+        }
+      },
+      "anyOf": [{ "required": ["expr"] }, { "required": ["console"] }, { "required": ["audio"] }, { "required": ["feel"] }]
+    },
+    "expect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expr": { "$ref": "#/$defs/expr" },
+        "and": { "type": "array", "items": { "$ref": "#/$defs/expect" } },
+        "event": { "type": "object", "additionalProperties": false, "required": ["name"], "properties": { "name": { "type": "string" }, "withinTicks": { "type": "integer", "minimum": 0, "default": 0 }, "where": { "$ref": "#/$defs/expr" } } },
+        "noEvent": { "type": "object", "additionalProperties": false, "required": ["name"], "properties": { "name": { "type": "string" }, "withinTicks": { "type": "integer", "minimum": 1 } } },
+        "audio": { "type": "object", "additionalProperties": false, "required": ["event"], "properties": { "event": { "type": "string" }, "minCount": { "type": "integer", "minimum": 0 }, "count": { "type": "integer", "minimum": 0 }, "withinTicks": { "type": "integer", "minimum": 0 } } },
+        "entity": { "type": "object", "additionalProperties": false, "required": ["uid", "exists"], "properties": { "uid": { "type": "string" }, "exists": { "type": "boolean" } } },
+        "component": { "type": "object", "additionalProperties": false, "required": ["uid", "component", "path"], "properties": { "uid": { "type": "string" }, "component": { "type": "string" }, "path": { "type": "string" }, "equals": {}, "approx": { "type": "number" }, "value": {} } },
+        "digest": { "type": "object", "additionalProperties": false, "required": ["tick", "equals"], "properties": { "tick": { "type": "integer", "minimum": 0 }, "equals": { "type": "string" } } },
+        "screenshot": { "type": "object", "additionalProperties": false, "required": ["label"], "properties": { "label": { "type": "string" }, "baseline": { "type": "string" }, "maxDiffPct": { "type": "number", "minimum": 0, "default": 0.1 }, "region": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "minCoverage": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 } } } },
+        "console": { "type": "object", "additionalProperties": false, "properties": { "level": { "enum": ["error", "warn"], "default": "error" }, "count": { "type": "integer", "minimum": 0 } } },
+        "navReachable": { "type": "object", "additionalProperties": false, "required": ["from", "to"], "properties": { "from": { "type": "string" }, "to": { "type": "string" }, "mode": { "enum": ["path", "walk"], "default": "path" } } }
+      }
+    }
+  }
+}

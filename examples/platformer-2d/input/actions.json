@@ -1,0 +1,70 @@
+{
+  "formatVersion": 1,
+  "id": "input/actions",
+  "description": "platformer-2d 输入动作：move_x / move_y（axis1，组合为 2D 移动向量）、jump、interact、pause。hold 中的值均为 number 或 boolean，便于 .hephspec 的 input 步骤直接驱动。",
+  "presets": ["keyboard_mouse", "gamepad_xbox", "touch_landscape"],
+  "actions": [
+    {
+      "id": "move_x",
+      "label": "水平移动",
+      "kind": "axis1",
+      "deadzone": 0.15,
+      "curve": "linear",
+      "bindings": {
+        "keyboard_mouse": [
+          { "key": "KeyA", "value": -1.0 },
+          { "key": "KeyD", "value": 1.0 },
+          { "key": "ArrowLeft", "value": -1.0 },
+          { "key": "ArrowRight", "value": 1.0 }
+        ],
+        "gamepad_xbox": [{ "axis": "leftStickX", "scale": 1.0 }],
+        "touch_landscape": [{ "touchRegion": "joystick", "axis": "x" }]
+      }
+    },
+    {
+      "id": "move_y",
+      "label": "垂直移动（上下平台）",
+      "kind": "axis1",
+      "deadzone": 0.15,
+      "curve": "linear",
+      "bindings": {
+        "keyboard_mouse": [
+          { "key": "KeyS", "value": -1.0 },
+          { "key": "KeyW", "value": 1.0 }
+        ],
+        "gamepad_xbox": [{ "axis": "leftStickY", "scale": 1.0, "invert": true }],
+        "touch_landscape": [{ "touchRegion": "joystick", "axis": "y" }]
+      }
+    },
+    {
+      "id": "jump",
+      "label": "跳跃",
+      "kind": "button",
+      "bindings": {
+        "keyboard_mouse": [{ "key": "Space" }, { "key": "KeyK" }],
+        "gamepad_xbox": [{ "button": "buttonSouth" }],
+        "touch_landscape": [{ "touchRegion": "jump" }]
+      }
+    },
+    {
+      "id": "interact",
+      "label": "交互",
+      "kind": "button",
+      "bindings": {
+        "keyboard_mouse": [{ "key": "KeyE" }],
+        "gamepad_xbox": [{ "button": "buttonWest" }],
+        "touch_landscape": [{ "touchRegion": "interact" }]
+      }
+    },
+    {
+      "id": "pause",
+      "label": "暂停",
+      "kind": "button",
+      "bindings": {
+        "keyboard_mouse": [{ "key": "Escape" }, { "key": "KeyP" }],
+        "gamepad_xbox": [{ "button": "start" }],
+        "touch_landscape": [{ "touchRegion": "pause" }]
+      }
+    }
+  ]
+}

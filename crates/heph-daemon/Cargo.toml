@@ -1,0 +1,28 @@
+[package]
+name = "heph-daemon"
+edition.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json = "1"
+anyhow = "1"
+heph-workspace = {path="../heph-workspace"}
+heph-format = {path="../heph-format"}
+heph-verify = {path="../heph-verify"}
+heph-sim = {path="../heph-sim"}
+heph-math = {path="../heph-math"}
+heph-xr = {path="../heph-xr"}
+heph-schema = {path="../heph-schema"}
+axum = {version="0.8",features=["ws"]}
+tokio = {version="1",features=["full"]}
+tower-http = {version="0.6",features=["fs"]}
+base64 = "0.22"
+rand = "0.9"
+[dev-dependencies]
+reqwest = {version="0.12",default-features=false,features=["json"]}
+tokio-tungstenite = "0.29"
+futures-util = "0.3"
+tempfile = "3"

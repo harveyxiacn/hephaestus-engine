@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "description": "kart-demo 导出冒烟输入：120 tick 满油门加速（对应 heph.project.json 的 export.smoke）。",
+  "totalTicks": 120,
+  "preset": "keyboard_mouse",
+  "segments": [
+    {
+      "fromTick": 0,
+      "ticks": 120,
+      "hold": { "accelerate": 1.0, "brake": 0.0, "steer": 0.0, "drift": false, "reset": false, "pause": false }
+    }
+  ]
+}

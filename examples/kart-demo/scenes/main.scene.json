@@ -1,0 +1,63 @@
+{
+  "formatVersion": 1,
+  "id": "scene/main",
+  "name": "Main",
+  "entities": [
+    {
+      "uid": "ent_7k3m9q2a",
+      "name": "PlayerKart",
+      "parent": null,
+      "tags": ["player", "vehicle"],
+      "transform": { "pos": [0, 0.35, 12], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "collider": { "shape": "box", "size": [1.1, 0.6, 1.9], "offset": [0, 0.1, 0], "layers": ["player"], "mask": ["world", "prop", "trigger"], "material": { "friction": 0.4, "restitution": 0.05 } },
+        "rigidBody": { "kind": "dynamic", "mass": 180, "gravityScale": 1.0, "lockRot": [false, false, false], "angularDamping": 0.05 },
+        "vehicle": {
+          "preset": "kart_drift",
+          "assists": { "abs": 0.6, "traction": 0.5, "stability": 0.4, "steering": 0.5 },
+          "recovery": { "to": "road", "afterS": 3 }
+        },
+        "wheel": {
+          "frontLeft": { "pos": [-0.58, 0.0, -0.65], "radius": 0.22, "steered": true, "driven": false, "brakeBias": 0.55 },
+          "frontRight": { "pos": [0.58, 0.0, -0.65], "radius": 0.22, "steered": true, "driven": false, "brakeBias": 0.55 },
+          "rearLeft": { "pos": [-0.6, 0.0, 0.62], "radius": 0.24, "steered": false, "driven": true, "brakeBias": 0.45 },
+          "rearRight": { "pos": [0.6, 0.0, 0.62], "radius": 0.24, "steered": false, "driven": true, "brakeBias": 0.45 }
+        }
+      }
+    },
+    {
+      "uid": "ent_g4t7w2m1",
+      "name": "StartGate",
+      "parent": null,
+      "tags": ["gate", "checkpoint"],
+      "transform": { "pos": [0, 0, -20], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "behaviour": { "script": "behaviour/course_timer", "params": { "gate": "start" } },
+        "collider": { "shape": "box", "size": [8, 4, 1], "isTrigger": true, "layers": ["trigger"], "mask": ["player"] },
+        "mesh": { "asset": "asset:mesh/gate_arch@9a1b2c3d", "materials": ["material/gate_frame"], "castShadows": true, "receiveShadows": true }
+      }
+    },
+    {
+      "uid": "ent_f1n2s3h4",
+      "name": "FinishGate",
+      "parent": null,
+      "tags": ["gate", "finish"],
+      "transform": { "pos": [0, 0, 180], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "behaviour": { "script": "behaviour/course_timer", "params": { "gate": "finish" } },
+        "collider": { "shape": "box", "size": [8, 4, 1], "isTrigger": true, "layers": ["trigger"], "mask": ["player"] },
+        "mesh": { "asset": "asset:mesh/gate_arch@9a1b2c3d", "materials": ["material/gate_frame_finish"], "castShadows": true, "receiveShadows": true }
+      }
+    }
+  ],
+  "environment": {
+    "preset": "clear_noon",
+    "timeOfDayS": 43200,
+    "sun": { "azimuthDeg": 140, "elevationDeg": 48, "intensity": 3.2 },
+    "fog": { "density": 0.0012, "color": "#cfe3f5", "heightFalloff": 0.15 },
+    "wind": { "dirDeg": 70, "speedMs": 3.0 },
+    "weather": "clear",
+    "exposure": { "mode": "auto", "tonemap": "agx" }
+  },
+  "world": "world/main.world.json"
+}

@@ -1,0 +1,61 @@
+{
+  "formatVersion": 1,
+  "id": "prefab/player_kart",
+  "name": "PlayerKart",
+  "description": "与 scenes/main.scene.json 中 PlayerKart 同构的可复用预制体：刚体 + 载具 + 四轮 + 输入行为，并携带 ChaseCam 子实体。",
+  "root": {
+    "uid": "$0",
+    "name": "PlayerKart",
+    "parent": null,
+    "tags": ["player", "vehicle"],
+    "transform": { "pos": [0, 0.35, 12], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+    "components": {
+      "behaviour": { "script": "behaviour/player_drive", "params": { "steerRate": 1.0 } },
+      "collider": {
+        "shape": "box",
+        "size": [1.1, 0.6, 1.9],
+        "offset": [0, 0.1, 0],
+        "layers": ["player"],
+        "mask": ["world", "prop", "trigger"],
+        "material": { "friction": 0.4, "restitution": 0.05 }
+      },
+      "rigidBody": {
+        "kind": "dynamic",
+        "mass": 180,
+        "gravityScale": 1.0,
+        "lockRot": [false, false, false],
+        "angularDamping": 0.05
+      },
+      "vehicle": {
+        "preset": "kart_drift",
+        "assists": { "abs": 0.6, "traction": 0.5, "stability": 0.4, "steering": 0.5 },
+        "recovery": { "to": "road", "afterS": 3 }
+      },
+      "wheel": {
+        "frontLeft": { "pos": [-0.58, 0.0, -0.65], "radius": 0.22, "steered": true, "driven": false, "brakeBias": 0.55 },
+        "frontRight": { "pos": [0.58, 0.0, -0.65], "radius": 0.22, "steered": true, "driven": false, "brakeBias": 0.55 },
+        "rearLeft": { "pos": [-0.6, 0.0, 0.62], "radius": 0.24, "steered": false, "driven": true, "brakeBias": 0.45 },
+        "rearRight": { "pos": [0.6, 0.0, 0.62], "radius": 0.24, "steered": false, "driven": true, "brakeBias": 0.45 }
+      }
+    },
+    "children": [
+      {
+        "uid": "$1",
+        "name": "ChaseCam",
+        "parent": "$0",
+        "tags": ["camera"],
+        "transform": { "pos": [0, 2.4, 6.0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+        "components": {
+          "camera": {
+            "projection": "perspective",
+            "active": true,
+            "fovDeg": 62,
+            "near": 0.1,
+            "far": 600,
+            "priority": 10
+          }
+        }
+      }
+    ]
+  }
+}

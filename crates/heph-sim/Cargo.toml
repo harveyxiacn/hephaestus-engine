@@ -1,0 +1,13 @@
+[package]
+name = "heph-sim"
+version.workspace = true
+edition.workspace = true
+[lints]
+workspace = true
+[dependencies]
+serde.workspace = true
+heph-core = {path="../heph-core"}
+heph-math = {path="../heph-math"}
+heph-schema = {path="../heph-schema"}
+serde_json.workspace = true
+thiserror.workspace = true

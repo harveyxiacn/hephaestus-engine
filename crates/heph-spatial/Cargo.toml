@@ -1,0 +1,16 @@
+[package]
+name = "heph-spatial"
+version.workspace = true
+edition.workspace = true
+[lints]
+workspace = true
+[dependencies]
+serde.workspace = true
+heph-sim = {path="../heph-sim"}
+heph-math = {path="../heph-math"}
+heph-schema = {path="../heph-schema"}
+heph-core = {path="../heph-core"}
+
+[dev-dependencies]
+serde_json.workspace = true
+heph-xr = { path="../heph-xr" }

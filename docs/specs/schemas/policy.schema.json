@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hephaestus.dev/schemas/policy.schema.json",
+  "title": "Hephaestus Policy (heph.policy.json)",
+  "description": "项目策略（docs/agent/05-safety-security-governance.md §2）。所有字段可选，缺省用内置默认。",
+  "type": "object",
+  "required": ["formatVersion"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "type": "integer", "const": 1 },
+    "$schema": { "type": "string" },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultRole": { "enum": ["observer", "playtester", "agent", "maintainer", "admin"], "default": "agent" },
+        "roles": { "type": "object", "additionalProperties": { "enum": ["observer", "playtester", "agent", "maintainer", "admin"] }, "description": "主体（agent:<client>、human:<name>、plugin:<id>）→ 角色" },
+        "allow": { "type": "array", "items": { "type": "string" }, "description": "工具或工具:参数级放行（在角色之上叠加）" },
+        "deny": { "type": "array", "items": { "type": "string" }, "description": "工具或工具:参数级禁止（优先于 allow/角色）" },
+        "leaseOverride": { "type": "array", "items": { "enum": ["observer", "playtester", "agent", "maintainer", "admin"] }, "default": ["maintainer", "admin"] },
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "providers": { "type": "array", "items": { "type": "string" }, "default": ["local"] },
+            "libraryRemote": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require": { "type": "array", "items": { "type": "string" }, "default": ["check.clean"], "description": "完成一个修订所需解除的声明类型（可用 kind 名或 kind(param) 选择器）" },
+        "requirePlayGoalFor": { "type": "array", "items": { "type": "string" }, "description": "带这些标签的场景/任务的改动必须附 play.goal 声明" },
+        "forbidWeakeningTests": { "type": "boolean", "default": true },
+        "minSpecsPerGameplayChange": { "type": "integer", "minimum": 0, "default": 0 },
+        "independentVerify": { "type": "boolean", "default": false },
+        "release": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "require": { "type": "array", "items": { "type": "string" }, "default": ["check.clean", "test.run(all)", "manual.approval"] },
+            "independentVerify": { "type": "boolean", "default": false },
+            "twoKey": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frameMs": { "type": "number", "exclusiveMinimum": 0 },
+        "gpuMs": { "type": "number", "exclusiveMinimum": 0 },
+        "tickMs": { "type": "number", "exclusiveMinimum": 0 },
+        "memoryMb": { "type": "integer", "minimum": 64 },
+        "drawCalls": { "type": "integer", "minimum": 1 },
+        "packageMb": { "type": "object", "additionalProperties": { "type": "number", "exclusiveMinimum": 0 } }
+      }
+    },
+    "spend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "currency": { "const": "USD", "default": "USD" },
+        "perCallMax": { "type": "number", "minimum": 0 },
+        "perDayMax": { "type": "number", "minimum": 0 },
+        "perProjectMax": { "type": "number", "minimum": 0 },
+        "requireApprovalAbove": { "type": "number", "minimum": 0, "default": 0, "description": "0 表示所有远程花费都需审批；负数或省略表示无审批阈值（仍受上限约束）" },
+        "providers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "allowed": { "type": "boolean", "default": false }, "maxPerDay": { "type": "number", "minimum": 0 }, "maxPerCall": { "type": "number", "minimum": 0 } }
+          }
+        }
+      }
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowedTargets": { "type": "array", "items": { "enum": ["windows-x64", "web", "linux-x64", "headless", "macos-arm64"] } },
+        "allowNetworkAtRuntime": { "type": "boolean", "default": true },
+        "includeSourceMaps": { "type": "boolean", "default": false }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": { "enum": ["error", "warning", "info", "off"] },
+      "description": "逐条规则码的严重度覆写（可升级；降级需 admin）"
+    },
+    "redact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "patterns": { "type": "array", "items": { "type": "string" } },
+        "paths": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "budgetTokens": { "type": ["integer", "null"], "minimum": 256 } }
+    }
+  }
+}

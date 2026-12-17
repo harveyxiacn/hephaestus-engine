@@ -1,0 +1,40 @@
+{
+  "formatVersion": 1,
+  "name": "起点门开始计时，终点门停表",
+  "description": "说明性示例：加速穿过起点门后 race.state 变为 running 且触发 race.started；沿赛道到达终点后变为 finished 且触发 race.finished，成绩在参考自动驾驶成绩的合理区间内。",
+  "tags": ["race", "smoke"],
+  "always": true,
+  "scene": "scenes/main.scene.json",
+  "setup": { "seed": 1, "audio": "null", "render": "auto", "spawn": "player" },
+  "steps": [
+    { "id": "accelerate", "do": "input", "hold": { "accelerate": 1.0 }, "ticks": 90 },
+    { "id": "wait_start", "do": "waitUntil", "expr": "race.state == 'running'", "maxTicks": 900, "onTimeout": "fail" },
+    {
+      "id": "check_running",
+      "do": "assert",
+      "expect": {
+        "expr": "race.state == 'running'",
+        "and": [{ "event": { "name": "race.started", "withinTicks": 1 } }]
+      }
+    },
+    { "id": "drive", "do": "drive", "bot": "drive_along_road", "to": "ent_f1n2s3h4", "maxSeconds": 30 },
+    {
+      "id": "check_finished",
+      "do": "assert",
+      "expect": {
+        "expr": "race.state == 'finished'",
+        "and": [
+          { "event": { "name": "race.finished", "withinTicks": 2 } },
+          { "component": { "uid": "ent_f1n2s3h4", "component": "behaviour", "path": "params.gate", "equals": "finish" } }
+        ]
+      }
+    },
+    { "id": "finish_shot", "do": "capture", "camera": "player", "label": "finish" }
+  ],
+  "asserts": [
+    { "id": "time_sane", "expr": "race.elapsedS >= 8 && race.elapsedS <= 30", "message": "成绩应在 8–30 秒之间（参考自动驾驶成绩）" },
+    { "id": "no_console_errors", "console": { "level": "error", "count": 0 } }
+  ],
+  "artifacts": ["finish_shot"],
+  "budget": { "maxTicks": 7200, "timeoutS": 90 }
+}

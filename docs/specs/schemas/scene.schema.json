@@ -1,0 +1,377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hephaestus.dev/schemas/scene.schema.json",
+  "title": "Hephaestus Scene (*.scene.json)",
+  "description": "场景文件的规范形态（docs/architecture/12-data-and-project-format.md §3）。components 的完整字段由 heph-schema 类型注册表生成并逐组件校验；本 schema 列出核心组件作为示例，其余以 heph://schema/components/<name> 为准。",
+  "type": "object",
+  "required": ["formatVersion", "id", "entities"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "type": "integer", "const": 1 },
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^scene/[a-z0-9_]+(/[a-z0-9_]+)*$" },
+    "name": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
+    "environment": { "$ref": "#/$defs/environment" },
+    "instances": { "type": "array", "items": { "$ref": "#/$defs/instance" } },
+    "scatter": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file"],
+        "properties": { "file": { "$ref": "#/$defs/path" }, "enabled": { "type": "boolean", "default": true } }
+      }
+    },
+    "world": { "$ref": "#/$defs/path" },
+    "threejs": { "$ref": "#/$defs/threejs" },
+    "meta": { "type": "object", "description": "自由元数据（不影响模拟，不进场景哈希）" }
+  },
+  "$defs": {
+    "positive": {"type": "number", "exclusiveMinimum": 0},
+    "vec2": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "size2": {"type": "array", "items": {"$ref": "#/$defs/positive"}, "minItems": 2, "maxItems": 2},
+    "texture": {"type": "string", "pattern": "^asset:texture/[A-Za-z0-9_./-]+@[0-9a-f]{8}$"},
+    "threejs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "renderOrder": {"type": "integer"},
+        "visible": {"type": "boolean"},
+        "frustumCulled": {"type": "boolean"},
+        "userData": {"type": "object", "description": "仅作为 JSON 数据传递，禁止解释为脚本或动态模块。"}
+      },
+      "description": "映射到 THREE.Scene 或 THREE.Object3D，仅用于表现，不进入模拟摘要。"
+    },
+    "sprite2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["texture"],
+      "properties": {
+        "texture": {"$ref": "#/$defs/texture"},
+        "size": {"$ref": "#/$defs/size2"},
+        "pivot": {"$ref": "#/$defs/vec2"},
+        "tint": {"$ref": "#/$defs/color"},
+        "flipX": {"type": "boolean"},
+        "flipY": {"type": "boolean"},
+        "order": {"type": "integer"}
+      }
+    },
+    "tilemap2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": {"$ref": "#/$defs/path"},
+        "tileSize": {"$ref": "#/$defs/size2"},
+        "collision": {"type": "boolean"},
+        "order": {"type": "integer"}
+      },
+      "description": "引用 *.tilemap.json，tileSize 为世界单位中的单格宽高。"
+    },
+    "camera2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orthoHeight": {"$ref": "#/$defs/positive"},
+        "zoom": {"$ref": "#/$defs/positive"},
+        "pixelPerfect": {"type": "boolean"},
+        "pixelsPerUnit": {"$ref": "#/$defs/positive"},
+        "priority": {"type": "integer"}
+      }
+    },
+    "rigidBody2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {"enum": ["dynamic", "static", "kinematic"]},
+        "mass": {"$ref": "#/$defs/positive"},
+        "gravityScale": {"type": "number"},
+        "linearDamping": {"type": "number", "minimum": 0},
+        "angularDamping": {"type": "number", "minimum": 0},
+        "fixedRotation": {"type": "boolean"}
+      },
+      "description": "XY 平面刚体，仅允许绕 Z 旋转。"
+    },
+    "collider2d": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shape"],
+      "properties": {
+        "shape": {"enum": ["circle", "box"]},
+        "size": {"$ref": "#/$defs/size2"},
+        "radius": {"$ref": "#/$defs/positive"},
+        "offset": {"$ref": "#/$defs/vec2"},
+        "isTrigger": {"type": "boolean"},
+        "layers": {"$ref": "#/$defs/components/properties/collider/properties/layers"},
+        "mask": {"$ref": "#/$defs/components/properties/collider/properties/mask"},
+        "material": {"$ref": "#/$defs/components/properties/collider/properties/material"}
+      },
+      "oneOf": [
+        {"properties": {"shape": {"const": "circle"}}, "required": ["radius"], "not": {"required": ["size"]}},
+        {"properties": {"shape": {"const": "box"}}, "required": ["size"], "not": {"required": ["radius"]}}
+      ]
+    },
+    "primitiveMesh": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shape"],
+      "properties": {
+        "shape": {"enum": ["box", "sphere", "plane", "cylinder", "capsule"]},
+        "size": {"type": "array", "items": {"$ref": "#/$defs/positive"}, "minItems": 3, "maxItems": 3, "description": "XYZ 包围盒全尺寸，平面取 XY。"},
+        "color": {"$ref": "#/$defs/color"},
+        "material": {"type": "string", "pattern": "^material/[a-z0-9_]+$"},
+        "castShadows": {"type": "boolean"},
+        "receiveShadows": {"type": "boolean"}
+      }
+    },
+    "xrRig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "head": {"$ref": "#/$defs/uid"},
+        "leftHand": {"$ref": "#/$defs/uid"},
+        "rightHand": {"$ref": "#/$defs/uid"},
+        "space": { "enum": ["viewer", "local", "localFloor", "stage", "unbounded"] },
+        "heightOffset": { "type": "number", "default": 0, "description": "跟踪原点的垂直偏移，单位为米。" },
+        "worldScale": {"$ref": "#/$defs/positive"}
+      },
+      "description": "以实体变换为跟踪原点，手和头引用姿态目标实体。worldScale 为每米世界单位数。"
+    },
+    "xrAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["space"],
+      "properties": {"space": {"enum": ["world", "head", "left-hand", "right-hand"]}, "persistent": {"type": "boolean"}}
+    },
+    "xrInteractable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "actions": {"type": "array", "items": {"enum": ["select", "grab", "activate"]}, "uniqueItems": true, "minItems": 1},
+        "maxDistance": {"$ref": "#/$defs/positive"},
+        "enabled": {"type": "boolean"}
+      }
+    },
+    "passthroughLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+        "placement": {"enum": ["underlay", "overlay"]},
+        "blend": { "enum": ["opaque", "alphaBlend", "additive"] },
+        "occlusion": { "enum": ["none", "depth", "planes"] },
+        "enabled": {"type": "boolean"}
+      },
+      "description": "仅用于 XR 合成，需项目启用 passthrough 并取得运行时授权。"
+    },
+    "uid": { "type": "string", "pattern": "^ent_[0-9a-hjkmnp-tv-z]{8}$", "description": "Crockford Base32 小写 8 位；永不复用" },
+    "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_ -]{0,63}$" },
+    "path": { "type": "string", "pattern": "^(?![A-Za-z]:|/|\\\\)(?!.*\\.\\.)[A-Za-z0-9_./-]+$" },
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "quat": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4, "description": "[x,y,z,w] 单位四元数；规范化为 w ≥ 0" },
+    "color": { "type": "string", "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$" },
+    "assetRef": { "type": "string", "pattern": "^asset:(mesh|texture|audio|font|material|prefab|shader|clip|data)/[A-Za-z0-9_./-]+@[0-9a-f]{8}$" },
+    "entityRef": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/uid" }] },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pos": { "$ref": "#/$defs/vec3", "default": [0, 0, 0] },
+        "rot": { "$ref": "#/$defs/quat", "default": [0, 0, 0, 1] },
+        "scale": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 3, "maxItems": 3, "default": [1, 1, 1] }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": ["uid", "transform"],
+      "additionalProperties": false,
+      "properties": {
+        "uid": { "$ref": "#/$defs/uid" },
+        "name": { "$ref": "#/$defs/name" },
+        "parent": { "$ref": "#/$defs/entityRef", "default": null },
+        "tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "default": [] },
+        "prefab": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ref": { "type": "string", "pattern": "^prefab/[a-z0-9_]+$" },
+            "localUid": { "type": "string" },
+            "overrides": { "type": "object" }
+          }
+        },
+        "transform": { "$ref": "#/$defs/transform" },
+        "threejs": { "$ref": "#/$defs/threejs" },
+        "components": { "$ref": "#/$defs/components", "default": {} }
+      }
+    },
+    "components": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sprite2d": {"$ref": "#/$defs/sprite2d"},
+        "tilemap2d": {"$ref": "#/$defs/tilemap2d"},
+        "camera2d": {"$ref": "#/$defs/camera2d"},
+        "rigidBody2d": {"$ref": "#/$defs/rigidBody2d"},
+        "collider2d": {"$ref": "#/$defs/collider2d"},
+        "primitiveMesh": {"$ref": "#/$defs/primitiveMesh"},
+        "xrRig": {"$ref": "#/$defs/xrRig"},
+        "xrAnchor": {"$ref": "#/$defs/xrAnchor"},
+        "xrInteractable": {"$ref": "#/$defs/xrInteractable"},
+        "passthroughLayer": {"$ref": "#/$defs/passthroughLayer"},
+        "rigidBody": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["dynamic", "static", "kinematic"] },
+            "mass": { "type": "number", "exclusiveMinimum": 0 },
+            "density": { "type": "number", "exclusiveMinimum": 0 },
+            "lockAxes": { "type": "array", "items": { "type": "boolean" }, "minItems": 6, "maxItems": 6 },
+            "lockRot": { "type": "array", "items": { "type": "boolean" }, "minItems": 3, "maxItems": 3 },
+            "planar": { "enum": ["none", "xy", "xz"], "default": "none" },
+            "gravityScale": { "type": "number", "default": 1.0 },
+            "linearDamping": { "type": "number", "minimum": 0, "default": 0.0 },
+            "angularDamping": { "type": "number", "minimum": 0, "default": 0.05 },
+            "ccd": { "type": "boolean", "default": false }
+          }
+        },
+        "collider": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "shape": { "enum": ["sphere", "capsule", "box", "convexHull", "trimesh", "heightfield", "compound"] },
+            "radius": { "type": "number", "exclusiveMinimum": 0 },
+            "height": { "type": "number", "exclusiveMinimum": 0 },
+            "size": { "$ref": "#/$defs/vec3" },
+            "offset": { "$ref": "#/$defs/vec3", "default": [0, 0, 0] },
+            "asset": { "$ref": "#/$defs/assetRef" },
+            "isTrigger": { "type": "boolean", "default": false },
+            "layers": { "type": "array", "items": { "type": "string" } },
+            "mask": { "type": "array", "items": { "type": "string" } },
+            "material": { "type": "object", "properties": { "friction": { "type": "number", "minimum": 0 }, "restitution": { "type": "number", "minimum": 0, "maximum": 1 } }, "additionalProperties": false }
+          }
+        },
+        "vehicle": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "preset": { "enum": ["kart_drift", "kart_grip", "sedan", "van", "truck", "buggy", "custom"] },
+            "engine": { "type": "object", "description": "扭矩曲线 {points:[[rpm, Nm]…]}、idleRpm、maxRpm；省略用预设" },
+            "gearbox": { "type": "object", "description": "{ratios:[…], finalDrive, shiftUpRpm, shiftDownRpm, auto:true}" },
+            "tyres": { "type": "object", "description": "{muLong, muLat, loadSensitivity, peakSlipAngleDeg, stiffness}" },
+            "suspension": { "type": "object", "description": "{stiffness, dampingCompression, dampingRebound, travel, restLength}" },
+            "aero": { "type": "object", "description": "{dragArea, downforceFront, downforceRear}" },
+            "assists": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "abs": { "type": "number", "minimum": 0, "maximum": 1 }, "traction": { "type": "number", "minimum": 0, "maximum": 1 }, "stability": { "type": "number", "minimum": 0, "maximum": 1 }, "steering": { "type": "number", "minimum": 0, "maximum": 1 } }
+            },
+            "recovery": { "type": "object", "additionalProperties": false, "properties": { "to": { "enum": ["road", "spawn", "none"] }, "afterS": { "type": "number", "minimum": 0 } } }
+          }
+        },
+        "wheel": {
+          "type": "object",
+          "description": "{frontLeft|frontRight|rearLeft|rearRight: {pos:[x,y,z], radius, width, steered?, driven?, brakeBias?, suspensionTravel?}}",
+          "additionalProperties": { "type": "object" }
+        },
+        "buoyancy": { "type": "object", "description": "{probes:[{pos, radius}], fluidDensity, dragLinear, dragQuadratic, angularDrag}" },
+        "characterController": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "radius": { "type": "number", "exclusiveMinimum": 0, "default": 0.35 },
+            "height": { "type": "number", "exclusiveMinimum": 0, "default": 1.8 },
+            "stepHeight": { "type": "number", "minimum": 0, "default": 0.35 },
+            "maxSlopeDeg": { "type": "number", "minimum": 0, "maximum": 90, "default": 46 },
+            "snapDistance": { "type": "number", "minimum": 0, "default": 0.3 },
+            "input": { "enum": ["script", "action_map"], "default": "action_map" }
+          }
+        },
+        "behaviour": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "script": { "type": "string", "pattern": "^behaviour/[a-z0-9_]+$" },
+            "params": { "type": "object" },
+            "state": { "type": "object", "description": "仅编辑器/模板可用；运行状态不入场景文件" }
+          }
+        },
+        "mesh": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "asset": { "$ref": "#/$defs/assetRef" },
+            "materials": { "type": "array", "items": { "type": "string" } },
+            "castShadows": { "type": "boolean", "default": true },
+            "receiveShadows": { "type": "boolean", "default": true },
+            "skinned": { "type": "boolean", "default": false }
+          }
+        },
+        "light": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["point", "spot", "area", "directional", "ambient", "hemisphere"] },
+            "groundColor": { "$ref": "#/$defs/color", "description": "半球光的地面颜色" },
+            "color": { "$ref": "#/$defs/color", "default": "#ffffff" },
+            "intensity": { "type": "number", "minimum": 0 },
+            "range": { "type": "number", "exclusiveMinimum": 0 },
+            "spotAngleDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 180 },
+            "castsShadow": { "type": "boolean", "default": false },
+            "temperatureK": { "type": "number" }
+          }
+        },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "projection": { "enum": ["perspective", "orthographic"], "default": "perspective" },
+            "active": { "type": "boolean", "default": true },
+            "aspect": { "$ref": "#/$defs/positive", "description": "宽高比，缺省跟随视口。" },
+            "fovDeg": { "type": "number", "exclusiveMinimum": 1, "maximum": 179, "default": 60 },
+            "near": { "type": "number", "exclusiveMinimum": 0, "default": 0.05 },
+            "far": { "type": "number", "exclusiveMinimum": 0, "default": 1000 },
+            "priority": { "type": "integer", "default": 0 },
+            "orthoHeight": { "type": "number" }
+          }
+        },
+        "navAgent": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "radius": { "type": "number", "exclusiveMinimum": 0, "default": 0.4 }, "height": { "type": "number", "exclusiveMinimum": 0, "default": 1.8 }, "speed": { "type": "number", "exclusiveMinimum": 0 }, "maxSlopeDeg": { "type": "number", "default": 45 }, "areaMask": { "type": "array", "items": { "type": "string" } } }
+        },
+        "audioSource": { "type": "object", "description": "{events:[…], bus?, loop?, autoplay?, params?, maxDistance}" },
+        "animator": { "type": "object", "description": "{fsm:\"anim/<name>\", params:{…}, layers?}" },
+        "uiScreen": { "type": "object", "description": "{screen, layer, open:\"auto|manual\", input:\"capture|passive|modal\"}" },
+        "attach": { "type": "object", "description": "{bone, offset, rotation, follow: uid}" },
+        "npc": { "type": "object", "description": "{file:\"npc/<name>\", params:{…}}" }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "preset": { "type": "string", "description": "如 clear_noon、golden_hour、overcast、night_urban、neon、coastal_morning" },
+        "timeOfDayS": { "type": "number", "minimum": 0, "maximum": 86400 },
+        "sun": { "type": "object", "properties": { "azimuthDeg": { "type": "number" }, "elevationDeg": { "type": "number" }, "color": { "$ref": "#/$defs/color" }, "intensity": { "type": "number" } }, "additionalProperties": false },
+        "fog": { "type": "object", "properties": { "density": { "type": "number", "minimum": 0 }, "color": { "$ref": "#/$defs/color" }, "heightFalloff": { "type": "number" } }, "additionalProperties": false },
+        "wind": { "type": "object", "properties": { "dirDeg": { "type": "number" }, "speedMs": { "type": "number", "minimum": 0 } }, "additionalProperties": false },
+        "weather": { "enum": ["clear", "cloudy", "overcast", "rain", "storm", "fog", "snow"] },
+        "exposure": { "type": "object", "properties": { "mode": { "enum": ["auto", "fixed"] }, "ev": { "type": "number" }, "tonemap": { "enum": ["agx", "aces", "reinhard", "neutral"] } }, "additionalProperties": false }
+      }
+    },
+    "instance": {
+      "type": "object",
+      "required": ["prefab", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "prefab": { "type": "string", "pattern": "^prefab/[a-z0-9_]+$" },
+        "at": { "type": "array", "items": { "$ref": "#/$defs/vec3" }, "minItems": 1 },
+        "rotY": { "type": "array", "items": { "type": "number" } },
+        "scale": { "type": "array", "items": { "type": "number" } },
+        "collision": { "type": "boolean", "default": true }
+      }
+    }
+  }
+}

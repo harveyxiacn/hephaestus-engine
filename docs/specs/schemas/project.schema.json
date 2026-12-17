@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hephaestus.dev/schemas/project.schema.json",
+  "title": "Hephaestus Project Manifest (heph.project.json)",
+  "description": "项目清单。对应 docs/architecture/12-data-and-project-format.md §2。未知字段一律拒绝（additionalProperties:false）。",
+  "type": "object",
+  "required": ["formatVersion", "id", "name", "version", "startScene", "sim"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "type": "integer", "const": 1 },
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9][a-z0-9-]*)+$", "description": "反向域名式项目 id，如 com.example.kartdemo" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "displayName": { "type": "string", "maxLength": 120 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$", "description": "项目 semver（与引擎/simContract 版本无关）" },
+    "startScene": { "$ref": "#/$defs/path" },
+    "mode": { "$ref": "#/$defs/mode", "default": "3d", "description": "启动模式。XR 模式使用三维世界。" },
+    "dimensions": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/mode" },
+      "description": "项目支持的模式，缺省为仅支持启动模式。显式列出时必须包含启动模式。"
+    },
+    "xr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runtime": { "enum": ["openxr", "webxr"], "description": "省略时桌面使用 openxr，浏览器使用 webxr。" },
+        "referenceSpace": { "enum": ["viewer", "local", "local-floor", "bounded-floor", "unbounded"], "default": "local" },
+        "passthrough": { "type": "boolean", "default": false },
+        "handTracking": { "type": "boolean", "default": false }
+      }
+    },
+    "sim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fixedHz", "determinism", "simContract"],
+      "properties": {
+        "fixedHz": { "type": "integer", "enum": [30, 60, 120] },
+        "determinism": { "enum": ["strict", "local"] },
+        "simContract": { "type": "string", "pattern": "^\\d+(\\.\\d+)*$" },
+        "maxTicksPerFrame": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4 },
+        "physics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "velocityIterations": { "type": "integer", "minimum": 1, "maximum": 16, "default": 8 },
+            "positionIterations": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4 },
+            "broadphase": { "enum": ["bvh", "sweep-prune"], "default": "bvh" },
+            "ccd": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    },
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "backend": { "enum": ["wgpu", "threejs", "refraster", "headless"], "default": "wgpu" },
+        "tier": { "enum": ["S", "HD"], "default": "S" },
+        "antiAliasing": { "enum": ["fxaa", "msaa2", "msaa4", "none"], "default": "fxaa" },
+        "tonemap": { "enum": ["agx", "aces", "reinhard", "neutral"], "default": "agx" },
+        "shadowCascades": { "type": "integer", "minimum": 1, "maximum": 4, "default": 4 },
+        "maxLights": { "type": "integer", "minimum": 16, "maximum": 3072, "default": 1024 }
+      }
+    },
+    "net": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "default": false },
+        "tickRate": { "enum": [30, 60], "default": 60 },
+        "maxPlayers": { "type": "integer", "minimum": 2, "maximum": 16, "default": 8 },
+        "maxRollbackTicks": { "type": "integer", "minimum": 0, "maximum": 32, "default": 8 },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "schema"],
+            "properties": { "kind": { "type": "string" }, "schema": { "type": "object" } }
+          }
+        }
+      }
+    },
+    "player": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prefab": { "$ref": "#/$defs/path" },
+        "controller": { "enum": ["character", "vehicle", "aircraft", "camera_only"] }
+      }
+    },
+    "layers": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+      "description": "碰撞层名 → 位掩码（每层一个 bit；最多 32 层）"
+    },
+    "input": { "$ref": "#/$defs/path" },
+    "locales": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default": { "type": "string" },
+        "list": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true }
+      }
+    },
+    "accessibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assists": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": { "id": { "type": "string" }, "label": { "type": "string" }, "default": { "type": "boolean", "default": false } }
+          }
+        }
+      }
+    },
+    "export": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "targets": { "type": "array", "items": { "enum": ["windows-x64", "web", "threejs", "linux-x64", "headless", "macos-arm64"] }, "uniqueItems": true },
+        "web": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "独立网页，包含 WASM 内核与启动页面。",
+          "properties": {
+            "backend": { "enum": ["wgpu", "threejs"], "default": "wgpu" },
+            "outDir": { "$ref": "#/$defs/path", "default": "dist/web" }
+          }
+        },
+        "threejs": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "供现有 Three.js 应用导入的 ES 模块，按 web 平台执行导出策略。",
+          "properties": {
+            "outDir": { "$ref": "#/$defs/path", "default": "dist/threejs" },
+            "externalThree": { "type": "boolean", "default": true, "description": "由宿主提供 three，避免加载多个实例。" }
+          }
+        },
+        "smoke": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ticks": { "type": "integer", "minimum": 1, "default": 120 },
+            "inputs": { "$ref": "#/$defs/path" }
+          }
+        }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "crashUpload": { "enum": ["off", "prompt", "auto"], "default": "off" },
+        "crashEndpoint": { "type": "string", "format": "uri" }
+      }
+    },
+    "plugins": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "启用的插件 id；权限授予另存 plugins.lock.json"
+    },
+    "contentHashAlgorithm": { "const": "blake3-256", "default": "blake3-256" }
+  },
+  "allOf": [
+    { "if": { "properties": { "mode": { "const": "3d" } } }, "then": { "properties": { "dimensions": { "contains": { "const": "3d" } } } } },
+    { "if": { "required": ["mode"], "properties": { "mode": { "const": "2d" } } }, "then": { "properties": { "dimensions": { "contains": { "const": "2d" } } } } },
+    { "if": { "required": ["mode"], "properties": { "mode": { "const": "vr" } } }, "then": { "properties": { "dimensions": { "contains": { "const": "vr" } } } } },
+    { "if": { "required": ["mode"], "properties": { "mode": { "const": "ar" } } }, "then": { "properties": { "dimensions": { "contains": { "const": "ar" } } } } },
+    { "if": { "required": ["mode"], "properties": { "mode": { "const": "mr" } } }, "then": { "properties": { "dimensions": { "contains": { "const": "mr" } } } } }
+  ],
+  "$defs": {
+    "mode": { "enum": ["2d", "3d", "vr", "ar", "mr"] },
+    "path": { "type": "string", "pattern": "^(?![A-Za-z]:|/|\\\\)(?!.*\\.\\.)[A-Za-z0-9_./-]+$", "description": "项目内相对路径（POSIX 分隔符）" }
+  }
+}

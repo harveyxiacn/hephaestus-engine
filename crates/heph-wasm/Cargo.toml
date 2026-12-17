@@ -1,0 +1,23 @@
+[package]
+name = "heph-wasm"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+blake3.workspace = true
+heph-core = { path = "../heph-core" }
+heph-math = { path = "../heph-math" }
+heph-schema = { path = "../heph-schema" }
+heph-sim = { path = "../heph-sim" }
+heph-spatial = { path = "../heph-spatial" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"

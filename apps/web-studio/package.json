@@ -1,0 +1,23 @@
+{
+  "name": "@heph/web-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Heph Web Studio — Three.js viewport, entity tree, inspector and agent terminal for Hephaestus",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173 --open",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@heph/api": "*",
+    "@heph/three-bridge": "*",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "@types/webxr": "^0.5.20",
+    "vite": "^6.0.0"
+  }
+}

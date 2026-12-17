@@ -1,0 +1,51 @@
+{
+  "formatVersion": 1,
+  "permissions": {
+    "defaultRole": "agent",
+    "roles": {
+      "agent:ci-bot": "playtester",
+      "human:mei": "admin"
+    },
+    "deny": ["export.run:release"],
+    "network": { "providers": ["local"], "libraryRemote": false }
+  },
+  "verification": {
+    "require": ["check.clean", "spec.passes"],
+    "forbidWeakeningTests": true,
+    "independentVerify": true,
+    "release": {
+      "require": ["check.clean", "test.run(all)", "xr.comfort", "digest.stable", "manual.approval"],
+      "independentVerify": true
+    }
+  },
+  "budgets": {
+    "frameMs": 11.1,
+    "gpuMs": 9.0,
+    "tickMs": 8.0,
+    "memoryMb": 2048,
+    "packageMb": { "web": 40, "headless": 20 }
+  },
+  "spend": {
+    "currency": "USD",
+    "perCallMax": 0.5,
+    "perDayMax": 5.0,
+    "perProjectMax": 50.0,
+    "requireApprovalAbove": 0.0,
+    "providers": { "local": { "allowed": true } }
+  },
+  "export": {
+    "allowedTargets": ["web", "headless"],
+    "allowNetworkAtRuntime": false,
+    "includeSourceMaps": false
+  },
+  "rules": {
+    "ui-hardcoded-text": "error",
+    "xr-comfort-accel-high": "error",
+    "xr-interact-out-of-reach": "warning"
+  },
+  "redact": {
+    "patterns": ["sk-[A-Za-z0-9]{20,}"],
+    "paths": ["C:/Users/*", "/home/*"]
+  },
+  "context": { "budgetTokens": null }
+}

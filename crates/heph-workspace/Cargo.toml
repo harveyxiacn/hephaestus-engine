@@ -1,0 +1,15 @@
+[package]
+name = "heph-workspace"
+version.workspace = true
+edition.workspace = true
+description = "Single-writer workspace: Merkle trees, immutable hash-chained revisions, leases, idempotent commits, policy gate and evidence store"
+
+[lints]
+workspace = true
+
+[dependencies]
+heph-format = { path = "../heph-format" }
+heph-schema = { path = "../heph-schema" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+blake3 = "1"

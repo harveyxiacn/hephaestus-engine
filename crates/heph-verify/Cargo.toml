@@ -1,0 +1,25 @@
+[package]
+name = "heph-verify"
+version.workspace = true
+edition.workspace = true
+description = "Static contract checks and critic, .hephspec executor, replay determinism verification and signed evidence bundles"
+
+[lints]
+workspace = true
+
+[dependencies]
+heph-core = { path = "../heph-core" }
+heph-format = { path = "../heph-format" }
+heph-math = { path = "../heph-math" }
+heph-schema = { path = "../heph-schema" }
+heph-sim = { path = "../heph-sim" }
+heph-spatial = { path = "../heph-spatial" }
+heph-xr = { path = "../heph-xr" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+blake3 = "1"
+sha2 = "0.10"
+ed25519-dalek = "2.1"
+
+[dev-dependencies]
+heph-workspace = { path = "../heph-workspace" }

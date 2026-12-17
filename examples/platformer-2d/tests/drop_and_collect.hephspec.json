@@ -1,0 +1,110 @@
+{
+  "formatVersion": 1,
+  "name": "2D 平台跳跃：落到静态地面并收集硬币",
+  "description": "玩家从空中下落，静止在静态地面（rigidBody2d static）上，随后向右移动触发 Coin_1 的触发器（collider2d circle + isTrigger），断言 coin.collected 事件与 coins.collected 计数，并验证像素完美相机配置。",
+  "tags": ["platformer", "physics2d", "smoke"],
+  "always": true,
+  "scene": "scenes/main.scene.json",
+  "setup": { "seed": 7, "audio": "null", "render": "auto", "spawn": "player" },
+  "steps": [
+    {
+      "id": "wait_landed",
+      "do": "waitUntil",
+      "expr": "player.grounded == true",
+      "maxTicks": 240,
+      "onTimeout": "fail"
+    },
+    {
+      "id": "landed",
+      "do": "assert",
+      "expect": {
+        "expr": "player.grounded == true",
+        "and": [
+          {
+            "component": {
+              "uid": "ent_g2r0n5d7",
+              "component": "rigidBody2d",
+              "path": "kind",
+              "equals": "static"
+            }
+          },
+          {
+            "component": {
+              "uid": "ent_p2a4y7d1",
+              "component": "collider2d",
+              "path": "shape",
+              "equals": "box"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "move_right",
+      "do": "input",
+      "hold": { "move_x": 1.0, "move_y": 0.0, "jump": false },
+      "ticks": 90
+    },
+    {
+      "id": "wait_coin",
+      "do": "waitUntil",
+      "expr": "coins.collected >= 1",
+      "maxTicks": 240,
+      "onTimeout": "fail"
+    },
+    {
+      "id": "coin_collected",
+      "do": "assert",
+      "expect": {
+        "expr": "coins.collected >= 1",
+        "and": [
+          { "event": { "name": "coin.collected", "withinTicks": 1 } },
+          {
+            "component": {
+              "uid": "ent_c0n5m3a1",
+              "component": "collider2d",
+              "path": "isTrigger",
+              "equals": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "query_collected",
+      "do": "query",
+      "expr": "coins.collected",
+      "save": "collected"
+    },
+    {
+      "id": "settle",
+      "do": "input",
+      "hold": { "move_x": 0.0, "move_y": 0.0, "jump": false },
+      "ticks": 30
+    },
+    {
+      "id": "collect_shot",
+      "do": "capture",
+      "camera": "ent_c2am3r4a",
+      "label": "after_collect"
+    }
+  ],
+  "asserts": [
+    {
+      "id": "coin_count_sane",
+      "expr": "collected >= 1 && collected <= 3",
+      "message": "收集到的硬币数应在 1–3 之间"
+    },
+    {
+      "id": "pixel_camera_ready",
+      "expr": "camera2d.pixelPerfect == true && camera2d.zoom == 1 && camera2d.pixelsPerUnit == 16",
+      "message": "Camera2D 必须开启像素完美且为整数缩放（ppu=16, zoom=1）"
+    },
+    {
+      "id": "no_console_errors",
+      "console": { "level": "error", "count": 0 }
+    }
+  ],
+  "artifacts": ["collect_shot"],
+  "budget": { "maxTicks": 900, "timeoutS": 30 }
+}

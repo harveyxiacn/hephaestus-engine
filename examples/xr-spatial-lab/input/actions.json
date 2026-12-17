@@ -1,0 +1,62 @@
+{
+  "formatVersion": 1,
+  "id": "input/actions",
+  "description": "XR 空间实验室输入动作：VR/AR/MR 控制器、桌面模拟（keyboard_mouse_xr）与手柄预设共用同一动作集。",
+  "presets": ["xr_controller", "keyboard_mouse_xr", "gamepad_xr"],
+  "actions": [
+    {
+      "id": "select",
+      "label": "选择 / 抓取（扳机）",
+      "kind": "button",
+      "bindings": {
+        "xr_controller": [{ "hand": "right", "button": "trigger" }, { "hand": "left", "button": "trigger" }],
+        "keyboard_mouse_xr": [{ "key": "KeyF" }, { "mouse": "left" }],
+        "gamepad_xr": [{ "button": "rightTrigger" }]
+      }
+    },
+    {
+      "id": "squeeze",
+      "label": "抓握（Grip）",
+      "kind": "button",
+      "bindings": {
+        "xr_controller": [{ "hand": "right", "button": "grip" }, { "hand": "left", "button": "grip" }],
+        "keyboard_mouse_xr": [{ "key": "KeyG" }],
+        "gamepad_xr": [{ "button": "rightShoulder" }]
+      }
+    },
+    {
+      "id": "teleport",
+      "label": "传送",
+      "kind": "button",
+      "bindings": {
+        "xr_controller": [{ "hand": "left", "button": "thumbstickPress" }],
+        "keyboard_mouse_xr": [{ "key": "KeyT" }],
+        "gamepad_xr": [{ "button": "leftStickPress" }]
+      }
+    },
+    {
+      "id": "turn",
+      "label": "快速转向（左/右）",
+      "kind": "axis1",
+      "deadzone": 0.5,
+      "bindings": {
+        "xr_controller": [{ "hand": "right", "axis": "thumbstickX" }],
+        "keyboard_mouse_xr": [
+          { "key": "KeyQ", "value": -1.0 },
+          { "key": "KeyE", "value": 1.0 }
+        ],
+        "gamepad_xr": [{ "axis": "rightStickX" }]
+      }
+    },
+    {
+      "id": "menu",
+      "label": "菜单 / 暂停",
+      "kind": "button",
+      "bindings": {
+        "xr_controller": [{ "hand": "left", "button": "menu" }],
+        "keyboard_mouse_xr": [{ "key": "Escape" }],
+        "gamepad_xr": [{ "button": "start" }]
+      }
+    }
+  ]
+}

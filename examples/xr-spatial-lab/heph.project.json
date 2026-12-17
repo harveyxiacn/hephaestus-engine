@@ -1,0 +1,48 @@
+{
+  "formatVersion": 1,
+  "id": "com.example.xrspatiallab",
+  "name": "xr-spatial-lab",
+  "displayName": "XR Spatial Lab",
+  "version": "0.1.0",
+  "startScene": "scenes/main.scene.json",
+  "mode": "mr",
+  "dimensions": ["3d", "vr", "ar", "mr"],
+  "xr": {
+    "runtime": "webxr",
+    "referenceSpace": "local-floor",
+    "passthrough": true,
+    "handTracking": true
+  },
+  "sim": {
+    "fixedHz": 60,
+    "determinism": "strict",
+    "simContract": "1",
+    "maxTicksPerFrame": 4,
+    "physics": { "velocityIterations": 8, "positionIterations": 4, "broadphase": "bvh", "ccd": true }
+  },
+  "render": {
+    "backend": "threejs",
+    "tier": "S",
+    "antiAliasing": "fxaa",
+    "tonemap": "agx",
+    "shadowCascades": 2,
+    "maxLights": 32
+  },
+  "layers": { "world": 1, "prop": 2, "hand": 4, "trigger": 8, "ui": 16 },
+  "input": "input/actions.json",
+  "accessibility": {
+    "assists": [
+      { "id": "xr_comfort_vignette", "label": "移动时视野暗角", "default": true },
+      { "id": "xr_snap_turn", "label": "快速转向（30°）", "default": true }
+    ]
+  },
+  "export": {
+    "targets": ["web", "threejs", "headless"],
+    "web": { "backend": "threejs", "outDir": "dist/web" },
+    "threejs": { "outDir": "dist/threejs", "externalThree": true },
+    "smoke": { "ticks": 120, "inputs": "tests/xr_grab.inputs.json" }
+  },
+  "telemetry": { "crashUpload": "off" },
+  "plugins": [],
+  "contentHashAlgorithm": "blake3-256"
+}

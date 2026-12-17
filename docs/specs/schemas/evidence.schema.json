@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hephaestus.dev/schemas/evidence.schema.json",
+  "title": "Hephaestus Evidence Bundle (ev_*.json)",
+  "description": "证据包（docs/agent/03-verification-stack.md §4.4）。id 为规范 JSON（去掉 hash 与 signature）的 blake3-256 十六进制；签名覆盖 hash。",
+  "type": "object",
+  "required": ["id", "kind", "revision", "scope", "claimIds", "tool", "actor", "createdAt", "config", "environment", "result", "attachments", "verifierVersion", "hash"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^ev_[0-9a-f]{64}$" },
+    "kind": {
+      "enum": [
+        "check.run", "spec.run", "playagent", "feel.report", "profile", "visual", "determinism",
+        "replay", "net.test", "audio.measure", "ui.check", "world.check", "asset.fidelity", "export.smoke", "editor.flow"
+      ]
+    },
+    "revision": {
+      "type": "object",
+      "required": ["seq", "treeHash"],
+      "additionalProperties": false,
+      "properties": {
+        "seq": { "type": ["integer", "null"], "minimum": 0, "description": "null 表示非修订相关（如对导出物的自检）" },
+        "treeHash": { "type": "string", "pattern": "^blake3:[0-9a-f]{64}$" }
+      }
+    },
+    "scope": { "type": "array", "items": { "type": "string" }, "description": "被验证的文件路径集合（决定证据继承/过期）" },
+    "claimIds": { "type": "array", "items": { "type": "string" } },
+    "tool": { "type": "string", "description": "产生证据的工具名（test.run、check.run、profile.capture…）" },
+    "session": { "type": ["string", "null"] },
+    "actor": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "config": {
+      "type": "object",
+      "description": "运行配置：spec/profile/seed/render/audio/simContract/engineBuild/determinism/inputs 等",
+      "additionalProperties": true
+    },
+    "environment": {
+      "type": "object",
+      "required": ["os", "arch", "backend"],
+      "additionalProperties": true,
+      "properties": {
+        "os": { "type": "string" },
+        "osVersion": { "type": "string" },
+        "arch": { "enum": ["x86_64", "aarch64", "wasm32"] },
+        "cpu": { "type": "string" },
+        "cpuCores": { "type": "integer" },
+        "gpu": { "type": ["string", "null"] },
+        "gpuDriver": { "type": ["string", "null"] },
+        "backend": { "enum": ["gpu", "refraster", "none"] },
+        "networked": { "type": "boolean", "default": false }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": true,
+      "properties": {
+        "status": { "enum": ["passed", "failed", "error", "inconclusive"] },
+        "steps": { "type": "array", "items": { "type": "object", "required": ["id", "status"], "properties": { "id": { "type": "string" }, "status": { "enum": ["passed", "failed", "skipped"] }, "ticks": { "type": "integer" }, "detail": {} } } },
+        "asserts": { "type": "array", "items": { "type": "object", "required": ["id", "status"], "properties": { "id": { "type": "string" }, "status": { "enum": ["passed", "failed", "warning"] }, "expected": {}, "actual": {}, "message": { "type": "string" } } } },
+        "issues": { "type": "array", "items": { "$ref": "#/$defs/issue" } }
+      }
+    },
+    "metrics": { "type": "object", "additionalProperties": true, "description": "结构化指标（耗时、digest、帧时间分位、手感数值、覆盖计数…）" },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "sha256", "size", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^att_[A-Za-z0-9_]+$" },
+          "type": { "type": "string", "description": "MIME：image/png、application/x-heph-replay、application/x-heph-recorder、application/json、text/plain…" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "size": { "type": "integer", "minimum": 0 },
+          "role": { "enum": ["screenshot", "replay", "recorder", "log", "profile", "baseline", "diff-image", "audio", "other"] },
+          "label": { "type": "string" },
+          "tick": { "type": "integer" },
+          "backend": { "enum": ["gpu", "refraster", "none"] }
+        }
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "parents": { "type": "array", "items": { "type": "string", "pattern": "^ev_[0-9a-f]{64}$" }, "description": "依赖/组合的证据（如 profile.diff 的两个捕获）" },
+    "pendingFarm": { "type": "boolean", "default": false, "description": "跨架构确定性等需 CI 农场回填" },
+    "verifierVersion": { "type": "string" },
+    "signature": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "alg": { "const": "ed25519" },
+        "keyId": { "type": "string" },
+        "sig": { "type": "string", "pattern": "^[0-9a-f]{128}$" }
+      }
+    },
+    "hash": { "type": "string", "pattern": "^blake3:[0-9a-f]{64}$" }
+  },
+  "$defs": {
+    "issue": {
+      "type": "object",
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": { "type": "string", "description": "规则码（小写 kebab）" },
+        "severity": { "enum": ["error", "warning", "info"] },
+        "message": { "type": "string" },
+        "pointer": { "type": "string" },
+        "hint": { "type": "string" },
+        "docs": { "type": "array", "items": { "type": "string" } },
+        "tick": { "type": "integer" }
+      }
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "formatVersion": 1,
+  "name": "XR 空间抓取：抓住方块并释放到墙面锚点",
+  "description": "在桌面模拟（sim）下用 xrPose 注入右手控制器轨迹：靠近 Cube_A → input 按下 select → 断言 xr.grab.start → 移动到 WallAnchor → 释放 → 等待 cube.phase 进入 release 并断言 anchor.placed 事件与吸附距离。",
+  "tags": ["xr", "grab", "smoke"],
+  "always": true,
+  "scene": "scenes/main.scene.json",
+  "setup": { "seed": 3, "audio": "null", "render": "auto", "spawn": "ent_x2r1g3a5" },
+  "steps": [
+    {
+      "id": "reach_cube",
+      "do": "xrPose",
+      "rightHand": { "pos": [0.0, 0.8, -0.55], "rot": [0, 0, 0, 1] },
+      "ticks": 45
+    },
+    {
+      "id": "squeeze",
+      "do": "input",
+      "hold": { "select": true },
+      "ticks": 1
+    },
+    {
+      "id": "grabbed",
+      "do": "assert",
+      "expect": { "event": { "name": "xr.grab.start", "withinTicks": 2 } }
+    },
+    {
+      "id": "move_to_anchor",
+      "do": "xrPose",
+      "rightHand": { "pos": [0.8, 1.3, -1.2], "rot": [0, 0, 0, 1] },
+      "ticks": 90
+    },
+    {
+      "id": "release_hold",
+      "do": "input",
+      "hold": { "select": false },
+      "ticks": 1
+    },
+    {
+      "id": "release_action",
+      "do": "release",
+      "actions": ["select"]
+    },
+    {
+      "id": "placed",
+      "do": "waitUntil",
+      "expr": "cube.phase == 'release'",
+      "maxTicks": 120,
+      "onTimeout": "fail"
+    },
+    {
+      "id": "phase_query",
+      "do": "query",
+      "expr": "cube.phase",
+      "save": "phase"
+    },
+    {
+      "id": "anchor_placed",
+      "do": "assert",
+      "expect": {
+        "expr": "distance(Cube_A.pos, WallAnchor.pos) <= 0.35",
+        "and": [
+          { "event": { "name": "anchor.placed", "withinTicks": 2 } },
+          {
+            "component": {
+              "uid": "ent_c2b4e6a8",
+              "component": "xrInteractable",
+              "path": "actions",
+              "equals": ["grab", "select"]
+            }
+          },
+          {
+            "component": {
+              "uid": "ent_a2n4c6h8",
+              "component": "xrAnchor",
+              "path": "persistent",
+              "equals": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "grab_shot",
+      "do": "capture",
+      "camera": "xrHead",
+      "label": "after_release"
+    }
+  ],
+  "asserts": [
+    {
+      "id": "phase_is_release",
+      "expr": "phase == 'release'",
+      "message": "释放后 cube.phase 应为 release"
+    },
+    {
+      "id": "comfort_budget",
+      "feel": { "metric": "peakAngularAccelDegS2", "op": "<=", "value": 600 }
+    },
+    {
+      "id": "no_console_errors",
+      "console": { "level": "error", "count": 0 }
+    }
+  ],
+  "artifacts": ["grab_shot"],
+  "budget": { "maxTicks": 900, "timeoutS": 60 }
+}

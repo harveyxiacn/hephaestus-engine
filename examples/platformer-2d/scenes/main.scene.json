@@ -1,0 +1,228 @@
+{
+  "formatVersion": 1,
+  "id": "scene/main",
+  "name": "Main",
+  "tags": ["platformer", "2d"],
+  "entities": [
+    {
+      "uid": "ent_t2m4p0a1",
+      "name": "LevelTilemap",
+      "parent": null,
+      "tags": ["tilemap"],
+      "transform": { "pos": [0, 0, 0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "tilemap2d": {
+          "file": "tilemaps/main.tilemap.json",
+          "tileSize": [1, 1],
+          "collision": true,
+          "order": 0
+        }
+      }
+    },
+    {
+      "uid": "ent_g2r0n5d7",
+      "name": "Ground",
+      "parent": null,
+      "tags": ["ground", "static"],
+      "transform": { "pos": [0, -0.5, 0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "rigidBody2d": {
+          "kind": "static",
+          "gravityScale": 0.0,
+          "linearDamping": 0.0,
+          "angularDamping": 0.0,
+          "fixedRotation": true
+        },
+        "collider2d": {
+          "shape": "box",
+          "size": [20, 1],
+          "offset": [0, 0],
+          "isTrigger": false,
+          "layers": ["world"],
+          "mask": ["player", "prop"],
+          "material": { "friction": 0.6, "restitution": 0.0 }
+        }
+      }
+    },
+    {
+      "uid": "ent_p2a4y7d1",
+      "name": "Player",
+      "parent": null,
+      "tags": ["player"],
+      "transform": { "pos": [0, 1.8, 0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "sprite2d": {
+          "texture": "asset:texture/player_idle@1a2b3c4d",
+          "size": [0.75, 1.0],
+          "pivot": [0.5, 0.5],
+          "tint": "#ffffff",
+          "flipX": false,
+          "flipY": false,
+          "order": 10
+        },
+        "rigidBody2d": {
+          "kind": "dynamic",
+          "mass": 1.0,
+          "gravityScale": 1.0,
+          "linearDamping": 0.0,
+          "angularDamping": 0.05,
+          "fixedRotation": true
+        },
+        "collider2d": {
+          "shape": "box",
+          "size": [0.75, 1.0],
+          "offset": [0, 0],
+          "isTrigger": false,
+          "layers": ["player"],
+          "mask": ["world", "trigger"],
+          "material": { "friction": 0.2, "restitution": 0.0 }
+        }
+      }
+    },
+    {
+      "uid": "ent_c2am3r4a",
+      "name": "Camera2D",
+      "parent": null,
+      "tags": ["camera"],
+      "transform": { "pos": [0, 2.5, 10], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "camera2d": {
+          "orthoHeight": 5.625,
+          "zoom": 1,
+          "pixelPerfect": true,
+          "pixelsPerUnit": 16,
+          "priority": 10
+        }
+      }
+    },
+    {
+      "uid": "ent_c0n5m3a1",
+      "name": "Coin_1",
+      "parent": null,
+      "tags": ["coin", "trigger"],
+      "transform": { "pos": [2.5, 1.5, 0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "sprite2d": {
+          "texture": "asset:texture/coin_spin@5e6f7a8b",
+          "size": [0.5, 0.5],
+          "pivot": [0.5, 0.5],
+          "tint": "#ffd54a",
+          "order": 20
+        },
+        "collider2d": {
+          "shape": "circle",
+          "radius": 0.25,
+          "offset": [0, 0],
+          "isTrigger": true,
+          "layers": ["trigger"],
+          "mask": ["player"]
+        },
+        "behaviour": {
+          "script": "behaviour/coin_collector",
+          "params": { "role": "coin", "coinId": "coin_1" }
+        }
+      }
+    },
+    {
+      "uid": "ent_c0n5m3a2",
+      "name": "Coin_2",
+      "parent": null,
+      "tags": ["coin", "trigger"],
+      "transform": { "pos": [4.5, 1.5, 0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "sprite2d": {
+          "texture": "asset:texture/coin_spin@5e6f7a8b",
+          "size": [0.5, 0.5],
+          "pivot": [0.5, 0.5],
+          "tint": "#ffd54a",
+          "order": 20
+        },
+        "collider2d": {
+          "shape": "circle",
+          "radius": 0.25,
+          "offset": [0, 0],
+          "isTrigger": true,
+          "layers": ["trigger"],
+          "mask": ["player"]
+        },
+        "behaviour": {
+          "script": "behaviour/coin_collector",
+          "params": { "role": "coin", "coinId": "coin_2" }
+        }
+      }
+    },
+    {
+      "uid": "ent_c0n5m3a3",
+      "name": "Coin_3",
+      "parent": null,
+      "tags": ["coin", "trigger"],
+      "transform": { "pos": [6.5, 1.5, 0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "sprite2d": {
+          "texture": "asset:texture/coin_spin@5e6f7a8b",
+          "size": [0.5, 0.5],
+          "pivot": [0.5, 0.5],
+          "tint": "#ffd54a",
+          "order": 20
+        },
+        "collider2d": {
+          "shape": "circle",
+          "radius": 0.25,
+          "offset": [0, 0],
+          "isTrigger": true,
+          "layers": ["trigger"],
+          "mask": ["player"]
+        },
+        "behaviour": {
+          "script": "behaviour/coin_collector",
+          "params": { "role": "coin", "coinId": "coin_3" }
+        }
+      }
+    },
+    {
+      "uid": "ent_d4a6g8e1",
+      "name": "Door",
+      "parent": null,
+      "tags": ["door"],
+      "transform": { "pos": [9, 1.5, 0], "rot": [0, 0, 0, 1], "scale": [1, 1, 1] },
+      "components": {
+        "sprite2d": {
+          "texture": "asset:texture/door_closed@9c0d1e2f",
+          "size": [1.0, 2.0],
+          "pivot": [0.5, 0.5],
+          "tint": "#ffffff",
+          "order": 5
+        },
+        "rigidBody2d": {
+          "kind": "static",
+          "gravityScale": 0.0,
+          "fixedRotation": true
+        },
+        "collider2d": {
+          "shape": "box",
+          "size": [1.0, 2.0],
+          "offset": [0, 0],
+          "isTrigger": false,
+          "layers": ["world"],
+          "mask": ["player"]
+        },
+        "behaviour": {
+          "script": "behaviour/coin_collector",
+          "params": { "role": "door", "requiredCoins": 3 }
+        }
+      }
+    }
+  ],
+  "environment": {
+    "preset": "coastal_morning",
+    "timeOfDayS": 28800,
+    "sun": { "azimuthDeg": 110, "elevationDeg": 40, "intensity": 2.4 },
+    "weather": "clear",
+    "exposure": { "mode": "fixed", "ev": 0.0, "tonemap": "neutral" }
+  },
+  "meta": {
+    "logicalSize": [320, 180],
+    "pixelsPerUnit": 16,
+    "gravity": [0, -24]
+  }
+}

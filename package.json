@@ -1,0 +1,27 @@
+{
+  "name": "hephaestus-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Hephaestus Engine — TypeScript API, Three.js bridge and Web Studio",
+  "workspaces": [
+    "packages/@heph/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "build": "npm run typecheck && npm run build --workspace @heph/web-studio",
+    "dev": "npm run dev --workspace @heph/web-studio",
+    "studio": "npm run dev --workspace @heph/web-studio"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
+
+

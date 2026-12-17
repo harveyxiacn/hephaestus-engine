@@ -1,0 +1,12 @@
+[package]
+name = "heph-core"
+version.workspace = true
+edition.workspace = true
+[lints]
+workspace = true
+[dependencies]
+serde.workspace = true
+heph-math = {path="../heph-math"}
+heph-schema = {path="../heph-schema"}
+blake3.workspace = true
+bincode.workspace = true

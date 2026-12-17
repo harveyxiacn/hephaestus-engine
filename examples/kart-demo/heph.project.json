@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "id": "com.example.kartdemo",
+  "name": "kart-demo",
+  "displayName": "Kart Demo",
+  "version": "0.1.0",
+  "startScene": "scenes/main.scene.json",
+  "sim": {
+    "fixedHz": 60,
+    "determinism": "strict",
+    "simContract": "1",
+    "maxTicksPerFrame": 4,
+    "physics": { "velocityIterations": 8, "positionIterations": 4, "broadphase": "bvh", "ccd": false }
+  },
+  "render": { "tier": "S", "antiAliasing": "fxaa", "tonemap": "agx", "shadowCascades": 4, "maxLights": 1024 },
+  "net": { "enabled": true, "tickRate": 60, "maxPlayers": 8, "maxRollbackTicks": 8, "messages": [] },
+  "player": { "prefab": "prefabs/player_kart.prefab.json", "controller": "vehicle" },
+  "layers": { "world": 1, "player": 2, "enemy": 4, "prop": 8, "trigger": 16, "vehicle": 32, "debris": 64, "ghost": 128 },
+  "input": "input/actions.json",
+  "locales": { "default": "en", "list": ["en", "zh-CN"] },
+  "accessibility": { "assists": [] },
+  "export": {
+    "targets": ["windows-x64", "web"],
+    "smoke": { "ticks": 120, "inputs": "tests/smoke.inputs.json" }
+  },
+  "telemetry": { "crashUpload": "off" },
+  "plugins": [],
+  "contentHashAlgorithm": "blake3-256"
+}

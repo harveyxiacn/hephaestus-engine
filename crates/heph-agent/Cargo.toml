@@ -1,0 +1,18 @@
+[package]
+name = "heph-agent"
+edition.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json = "1"
+anyhow = "1"
+heph-daemon = {path="../heph-daemon"}
+reqwest = {version="0.12",default-features=false,features=["json"]}
+tokio = {version="1",features=["full"]}
+[dev-dependencies]
+tempfile = "3"
+
+

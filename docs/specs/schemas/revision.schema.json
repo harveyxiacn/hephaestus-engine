@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hephaestus.dev/schemas/revision.schema.json",
+  "title": "Hephaestus Revision (rev-NNNNNN.json)",
+  "description": "不可变修订记录（docs/agent/01-agent-protocol.md §3、docs/architecture/12-data-and-project-format.md §5）。",
+  "type": "object",
+  "required": ["formatVersion", "seq", "parent", "parentHash", "ts", "actor", "kind", "treeHash", "changedFiles"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "type": "integer", "const": 1 },
+    "seq": { "type": "integer", "minimum": 1 },
+    "parent": { "type": ["integer", "null"], "description": "父修订 seq；首个修订为 null" },
+    "parentHash": { "type": "string", "pattern": "^blake3:[0-9a-f]{64}$" },
+    "ts": { "type": "string", "format": "date-time" },
+    "actor": { "type": "string", "pattern": "^(human|agent|plugin|system):[A-Za-z0-9_.-]+$" },
+    "session": { "type": ["string", "null"], "pattern": "^ses_[0-9a-f]{8}$" },
+    "kind": { "enum": ["change", "undo", "revert", "migrate", "external", "import", "init"] },
+    "intent": { "type": "string", "maxLength": 2000 },
+    "note": { "type": "string", "maxLength": 4000 },
+    "clientOpId": { "type": ["string", "null"], "pattern": "^op_[A-Za-z0-9_-]{8,64}$" },
+    "requestHash": { "type": ["string", "null"], "description": "幂等键校验：请求参数的规范哈希" },
+    "baseRevision": { "type": ["integer", "null"], "description": "命令声明的 ifRevision（与实际父修订不同则表示发生了自动合并）" },
+    "mergedFrom": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": { "baseRevision": { "type": "integer" }, "headAtMerge": { "type": "integer" } }
+    },
+    "revertsTo": { "type": ["integer", "null"], "description": "kind=revert 时目标 seq" },
+    "inverseOf": { "type": ["integer", "null"], "description": "kind=undo 时被撤销的修订 seq" },
+    "ops": {
+      "type": "array",
+      "description": "规范命令列表（命令名 + 参数）；不向 Agent 默认展示，changes.log detail=full 可见",
+      "items": { "type": "object", "required": ["op"], "properties": { "op": { "type": "string" }, "args": {} } }
+    },
+    "inverseOps": { "type": "array", "items": { "type": "object", "required": ["op"], "properties": { "op": { "type": "string" }, "args": {} } } },
+    "treeHash": { "type": "string", "pattern": "^blake3:[0-9a-f]{64}$", "description": "修订后整个工作树（文件路径 → 内容哈希）的默克尔根" },
+    "changedFiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "op"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string" },
+          "op": { "enum": ["add", "modify", "delete", "rename"] },
+          "beforeHash": { "type": ["string", "null"] },
+          "afterHash": { "type": ["string", "null"] },
+          "bytesBefore": { "type": "integer", "minimum": 0 },
+          "bytesAfter": { "type": "integer", "minimum": 0 },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    "tombstones": { "type": "array", "items": { "type": "string", "pattern": "^ent_[0-9a-hjkmnp-tv-z]{8}$" }, "description": "本修订删除的实体 UID（永不复用）" },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,31}$" },
+          "type": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "params": { "type": "object" },
+          "status": { "enum": ["pending", "verified", "refuted", "stale", "waived"] },
+          "evidence": { "type": ["string", "null"], "pattern": "^ev_[0-9a-f]{64}$" },
+          "inheritedFrom": { "type": ["integer", "null"] },
+          "waiver": { "type": ["object", "null"], "properties": { "by": { "type": "string" }, "reason": { "type": "string" }, "at": { "type": "string", "format": "date-time" } } }
+        }
+      }
+    },
+    "evidence": { "type": "array", "items": { "type": "string", "pattern": "^ev_[0-9a-f]{64}$" }, "description": "挂接到本修订的证据包 id（不参与 treeHash）" },
+    "tags": { "type": "array", "items": { "type": "string" } },
+    "revisionHash": { "type": "string", "pattern": "^blake3:[0-9a-f]{64}$", "description": "对本记录（去掉 revisionHash 与 evidence）的规范 JSON 求哈希" }
+  }
+}

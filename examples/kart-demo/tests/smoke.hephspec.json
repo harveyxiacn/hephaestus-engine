@@ -1,0 +1,89 @@
+{
+  "formatVersion": 1,
+  "name": "3D 载具冒烟：加速通过起点门并制动",
+  "description": "无头引擎冒烟规格：满油门加速 → 断言车速上升 → 穿过起点门开始计时 → 制动 → 断言车速下降。使用 scenes/main.scene.json 与 behaviour/course_timer。",
+  "tags": ["smoke", "vehicle", "race"],
+  "always": true,
+  "scene": "scenes/main.scene.json",
+  "setup": { "seed": 1, "audio": "null", "render": "auto", "spawn": "player" },
+  "steps": [
+    {
+      "id": "accelerate",
+      "do": "input",
+      "hold": { "accelerate": 1.0, "brake": 0.0, "steer": 0.0 },
+      "ticks": 120
+    },
+    {
+      "id": "speed_after_accel",
+      "do": "query",
+      "expr": "player.speed",
+      "save": "speed_after_accel"
+    },
+    {
+      "id": "accelerated",
+      "do": "assert",
+      "expect": { "expr": "speed_after_accel > 3" }
+    },
+    {
+      "id": "wait_start",
+      "do": "waitUntil",
+      "expr": "race.state == 'running'",
+      "maxTicks": 900,
+      "onTimeout": "fail"
+    },
+    {
+      "id": "started",
+      "do": "assert",
+      "expect": {
+        "expr": "race.state == 'running'",
+        "and": [
+          { "event": { "name": "race.started", "withinTicks": 1 } },
+          {
+            "component": {
+              "uid": "ent_g4t7w2m1",
+              "component": "behaviour",
+              "path": "params.gate",
+              "equals": "start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "brake",
+      "do": "input",
+      "hold": { "accelerate": 0.0, "brake": 1.0, "steer": 0.0 },
+      "ticks": 90
+    },
+    {
+      "id": "speed_after_brake",
+      "do": "query",
+      "expr": "player.speed",
+      "save": "speed_after_brake"
+    },
+    {
+      "id": "braked",
+      "do": "assert",
+      "expect": { "expr": "speed_after_brake < speed_after_accel" }
+    },
+    {
+      "id": "brake_shot",
+      "do": "capture",
+      "camera": "player",
+      "label": "after_brake"
+    }
+  ],
+  "asserts": [
+    {
+      "id": "speed_sane",
+      "expr": "speed_after_accel > 3 && speed_after_accel < 60",
+      "message": "120 tick 加速后的车速应在合理区间（3–60 m/s）"
+    },
+    {
+      "id": "no_console_errors",
+      "console": { "level": "error", "count": 0 }
+    }
+  ],
+  "artifacts": ["brake_shot"],
+  "budget": { "maxTicks": 1500, "timeoutS": 60 }
+}
