@@ -193,13 +193,13 @@ export class Studio {
     this.addLog('info', 'scene', `Scene → ${this.doc?.name ?? id}`);
   }
 
-  private async forgeRequest<T>(path: string, body?: unknown): Promise<T> {
+  private async forgeRequest<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
     const headers = new Headers();
     const remote = this.conn === 'daemon';
     if (remote && this.daemon.token) headers.set('Authorization', `Bearer ${this.daemon.token}`);
     if (body) headers.set('Content-Type', 'application/json');
     const url = new URL(`/v1/forge/${path}`, remote ? this.daemon.url : location.origin);
-    const res = await fetch(url, { headers, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) });
+    const res = await fetch(url, { headers, signal, ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}) });
     if (!res.headers.get('content-type')?.includes('application/json')) {
       throw new Error(res.ok || res.status === 404 ? '请用 heph serve --studio 打开锻造功能' : (await res.text()).slice(0, 320));
     }
@@ -208,12 +208,12 @@ export class Studio {
     return data;
   }
 
-  forgePresets(): Promise<ForgePreset[]> {
-    return this.forgeRequest('presets');
+  forgePresets(signal?: AbortSignal): Promise<ForgePreset[]> {
+    return this.forgeRequest('presets', undefined, signal);
   }
 
-  async forgeBuild(recipe: unknown, lod: number) {
-    const { glbBase64, ...metadata } = await this.forgeRequest<ForgeResult>('build', { recipe, lod });
+  async forgeBuild(recipe: unknown, lod: number, signal?: AbortSignal) {
+    const { glbBase64, ...metadata } = await this.forgeRequest<ForgeResult>('build', { recipe, lod }, signal);
     const bytes = Uint8Array.from(atob(glbBase64), c => c.charCodeAt(0));
     return { ...metadata, buffer: bytes.buffer };
   }

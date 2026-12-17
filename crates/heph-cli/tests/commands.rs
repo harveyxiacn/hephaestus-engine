@@ -71,7 +71,7 @@ fn forge_commands() {
     let out = temp.path().join("gate.glb");
     let presets = heph(&["forge", "presets"], 0);
     let presets = presets.as_array().unwrap();
-    assert_eq!(presets.len(), 6);
+    assert_eq!(presets.len(), 9);
     assert_eq!(presets[0]["name"], "gate_arch");
     assert!(presets[0]["recipe"]["root"].is_object());
 

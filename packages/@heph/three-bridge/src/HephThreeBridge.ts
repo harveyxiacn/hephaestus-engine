@@ -1117,6 +1117,9 @@ export class HephThreeBridge implements Bridge {
     };
   }
 
+  /** Optional full-viewport presentation sharing the editor's renderer and clock. */
+  viewportOverride?: (time: number, dt: number) => void;
+
   private loop(time: number): void {
     if (this.disposed) return;
     const dt = this.lastTime ? Math.min(0.1, (time - this.lastTime) / 1000) : 0.016;
@@ -1126,6 +1129,10 @@ export class HephThreeBridge implements Bridge {
       this.frameMs = time - this.lastTime;
     }
     this.lastTime = time;
+    if (this.viewportOverride && !this.renderer.xr.isPresenting) {
+      this.viewportOverride(time / 1000, dt);
+      return;
+    }
 
     // XR input: recorded as quantized frames, never raw device data.
     if (this.isXRMode() && !this.renderer.xr.isPresenting) {

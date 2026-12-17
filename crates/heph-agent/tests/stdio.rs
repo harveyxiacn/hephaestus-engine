@@ -137,7 +137,7 @@ fn shared_workspace() {
     a.call("play.step", json!({}));
     a.call("tools.enable", json!({"pack":"forge"}));
     let presets = a.call("forge.presets", json!({}));
-    assert_eq!(presets["presets"].as_array().unwrap().len(), 6);
+    assert_eq!(presets["presets"].as_array().unwrap().len(), 9);
     assert_eq!(presets["presets"][0]["recipe"]["name"], "gate_arch");
     let forged = a.call(
         "forge.build",

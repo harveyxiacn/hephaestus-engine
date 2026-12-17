@@ -1,6 +1,7 @@
 import type { PresentationMode, XRMode } from '@heph/api';
 import { MODES, type Studio } from '../studio';
 import { clear, h } from '../dom';
+import { openArena } from '../arena';
 
 const MODE_LABEL: Record<PresentationMode, string> = { '2d': '2D', '3d': '3D', vr: 'VR', ar: 'AR', mr: 'MR' };
 const MODE_HINT: Record<PresentationMode, string> = {
@@ -36,6 +37,21 @@ export function mountTopbar(root: HTMLElement, studio: Studio): void {
   const pauseBtn = mkBtn('Pause', 'Pause the simulation', () => void studio.pause());
   const stepBtn = mkBtn('Step', 'Advance exactly 1 tick', () => void studio.step(1));
   const resetBtn = mkBtn('Reset', 'Reset to tick 0', () => void studio.reset());
+  let closeArena: (() => void) | undefined;
+  const arenaBtn = mkBtn('Arena', '雨夜战斗演示', () => {
+    if (closeArena) {
+      closeArena();
+      closeArena = undefined;
+    } else {
+      if (studio.bridge.renderer.xr.isPresenting) {
+        studio.addLog('warn', 'arena', '请先结束 XR 会话');
+        return;
+      }
+      closeArena = openArena(studio, () => arenaBtn.click());
+    }
+    arenaBtn.textContent = closeArena ? '‹  Arena · 返回' : 'Arena';
+    arenaBtn.setAttribute('aria-pressed', String(!!closeArena));
+  }, 'arena-toggle');
 
   const forgeBtn = h('button.btn', { type: 'button', title: 'Forge asset workshop: inspect .glb models', 'aria-pressed': 'false', onClick: () => studio.toggleForge() }, 'Forge');
   studio.on('forge', () => {
@@ -117,6 +133,7 @@ export function mountTopbar(root: HTMLElement, studio: Studio): void {
 
   root.append(
     h('div.brand', null, h('span.brand-mark', { 'aria-hidden': 'true' }, 'H'), h('div', null, h('strong', null, 'Heph Studio'), h('span.sub', null, 'Three.js bridge'))),
+    arenaBtn,
     h('div.group', null, h('span.lbl', null, 'Scene'), sceneBox),
     h('div.group', null, h('span.lbl', null, 'Presentation'), modeBox, xrSlot),
     h('div.group', null, camBox),

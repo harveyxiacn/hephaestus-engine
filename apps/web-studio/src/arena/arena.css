@@ -1,0 +1,375 @@
+.topbar {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.btn.arena-toggle {
+  flex: none;
+  background: #98f5ec;
+  color: #091720;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  border: 0;
+  clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+  padding: 0 20px;
+}
+.btn.arena-toggle:hover:not(:disabled) {
+  background: #fff;
+}
+.in-arena .topbar > :not(.arena-toggle),
+.in-arena #app > :not(.viewport, .topbar),
+.in-arena .viewport > :not(.vp-canvas, .arena),
+.in-arena .viewport:after {
+  /* Forge and the XR overlays set display inline. Preserve their state on exit. */
+  display: none !important;
+}
+.in-arena .topbar {
+  position: fixed;
+  right: 3vw;
+  top: 4vh;
+  background: none;
+  border: none;
+  z-index: 101;
+  padding: 0;
+}
+.in-arena .viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+}
+.arena {
+  --ink: linear-gradient(105deg, #07101bf7, #0c1624cd);
+  --gold: #ffe392;
+  --cut: polygon(13px 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f6fcff;
+  font:
+    600 clamp(14px, 1.26vw, 22px)/1.35 'Microsoft YaHei',
+    sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 43%, transparent 43%, #030b1a55 90%),
+    linear-gradient(#09132650, transparent 20% 67%, #030916a6);
+  user-select: none;
+}
+.arena:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: background 0.16s;
+}
+.arena.psychic:before {
+  background: radial-gradient(ellipse, #5118fc17, #100331bb);
+}
+.arena button,
+.arena .phase,
+.arena .vitals,
+.arena .banner {
+  color: inherit;
+  border: 0;
+  background: var(--ink);
+  clip-path: var(--cut);
+  padding: 0.55em 1.42em;
+}
+.arena button:hover:enabled,
+.arena button:focus-visible {
+  background: #f9edbb;
+  color: #071326;
+}
+.arena [hidden],
+.arena :is(.banner, .outcome):empty {
+  display: none;
+}
+.arena .phase,
+.arena .order,
+.arena .banner,
+.arena .enemy,
+.arena .vitals,
+.arena .skills,
+.arena .restart,
+.arena .damage,
+.arena .outcome,
+.arena .wheel {
+  position: absolute;
+}
+.arena .phase {
+  top: 4vh;
+  left: 3vw;
+  display: flex;
+  align-items: center;
+  letter-spacing: 0.12em;
+  border-bottom: 2px solid var(--gold);
+}
+.arena .phase b {
+  font: italic 900 1.55em/1 Arial;
+  color: var(--gold);
+  padding-right: 0.65em;
+  margin-right: 0.65em;
+  border-right: 1px solid #ffffff66;
+}
+.arena .order {
+  display: flex;
+  top: calc(4vh + 4em);
+  left: 5vw;
+  gap: 1.15em;
+}
+.arena .order span {
+  transform: rotate(45deg);
+  background: #141c2bdf;
+  color: #ff9785;
+  border: 1px solid;
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+}
+.arena .order span:first-child {
+  color: var(--gold);
+  scale: 1.2;
+}
+.arena .order b {
+  transform: rotate(-45deg);
+  font-size: 0.84em;
+}
+.arena .restart {
+  top: 4vh;
+  right: calc(3vw + 113px);
+  font-size: 13px;
+  height: 26px;
+  padding: 0 21px;
+}
+.arena .banner {
+  left: 50%;
+  transform: translateX(-50%);
+  top: 9vh;
+  font-size: 1.48em;
+  min-width: 12em;
+  text-align: center;
+  letter-spacing: 0.18em;
+  border-block: 1px solid var(--element);
+}
+.arena .enemy {
+  transform: translate(-50%, -100%);
+  font-size: 0.88em;
+  min-width: 10em;
+  text-align: left;
+  white-space: nowrap;
+  overflow: visible;
+}
+.arena .enemy[aria-pressed='true'] {
+  background: linear-gradient(110deg, #503620f5, #181924ee);
+  border-top: 3px solid var(--gold);
+  color: var(--gold);
+}
+.arena .enemy[aria-pressed='true']:before {
+  content: '▸ ';
+  color: #ffcc53;
+}
+.arena small {
+  font: italic bold 0.78em Arial;
+  opacity: 0.84;
+  margin-left: 1em;
+}
+.arena .meter {
+  height: 5px;
+  background: #ffffff33;
+  margin-top: 0.36em;
+}
+.arena .meter i {
+  display: block;
+  height: 100%;
+  background: #ff515d;
+  transition: width 0.22s;
+}
+.arena .vitals {
+  bottom: 6vh;
+  left: 3vw;
+  display: flex;
+  align-items: center;
+  gap: 1.2em;
+  padding: 1em 2.1em;
+  border-left: 1em solid var(--element);
+  border-bottom: 2px solid var(--element);
+}
+.arena .vitals strong {
+  font-size: 2em;
+  color: var(--element);
+  text-shadow: 0 0 21px var(--element);
+}
+.arena .vitals > div {
+  min-width: 13em;
+  font-size: 0.81em;
+}
+.arena .vitals b {
+  font-size: 1.32em;
+}
+.arena .health {
+  margin-top: 0.46em;
+  font-family: Arial;
+}
+.arena .vitals .meter i {
+  background: #74f7c8;
+}
+.arena .ap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0.46em;
+  font: italic bold 0.92em Arial;
+}
+.arena .ap i {
+  height: 8px;
+  flex: 1;
+  transform: skew(-19deg);
+  background: var(--gold);
+}
+.arena .ap .spent {
+  background: #ffffff25;
+}
+.arena .skills {
+  right: 4vw;
+  bottom: 6vh;
+  display: grid;
+  gap: 0.42em;
+  width: 15.8em;
+}
+.arena .command,
+.arena .switch {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  border-bottom: 1px solid #cfedff88;
+  text-align: left;
+  transition:
+    background 0.15s,
+    translate 0.15s;
+}
+.arena .command:first-child:enabled {
+  color: #0a1820;
+  background: linear-gradient(110deg, #fff2bf, #ffd36b);
+}
+.arena .command:hover:enabled {
+  translate: -0.65em;
+}
+.arena .command:nth-child(2) {
+  margin-inline: -0.8em 0.8em;
+}
+.arena .command:nth-child(3) {
+  margin-inline: -1.6em 1.6em;
+}
+.arena .command small {
+  margin-left: auto;
+}
+.arena kbd {
+  font: italic 900 1em Arial;
+  border: 1px solid;
+  border-radius: 50%;
+  width: 1.52em;
+  height: 1.52em;
+  display: grid;
+  place-items: center;
+}
+.arena .switch {
+  color: var(--element);
+  justify-content: center;
+  font-size: 0.88em;
+  margin-inline: -2.7em 2.7em;
+}
+.arena button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.arena .wheel {
+  right: 4vw;
+  bottom: 4vh;
+  width: min(23em, 85vh, 92vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #0c192aee 28%,
+    #a4ddfa88 29%,
+    #07111ce8 30% 64%,
+    #cee6ffcc 65%,
+    #08152155 66%
+  );
+  z-index: 4;
+}
+.arena .wheel button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--c);
+  padding: 0.7em 0.82em;
+  min-width: 4.9em;
+  white-space: nowrap;
+  clip-path: none;
+  border-bottom: 2px solid;
+}
+.arena .wheel .hub {
+  left: 50%;
+  top: 50%;
+}
+.arena:has(.wheel:not([hidden])) .skills {
+  display: none;
+}
+.arena .damage {
+  font: italic 900 2em Arial;
+  color: #ffedb4;
+  text-shadow: 0 2px 6px #130000;
+  animation: rise 1s forwards;
+  pointer-events: none;
+}
+@keyframes rise {
+  to {
+    translate: 0 -80px;
+    opacity: 0;
+  }
+}
+.arena .outcome {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 2em;
+  background: #050f2099;
+  z-index: 5;
+}
+.arena .outcome strong {
+  font-size: 3em;
+  letter-spacing: 0.25em;
+  color: var(--gold);
+}
+@media (max-width: 740px), (max-height: 520px) {
+  .arena {
+    font-size: 11px;
+  }
+  .arena .skills {
+    right: 1vw;
+    bottom: 3vh;
+    width: 13.5em;
+  }
+  .arena .vitals {
+    bottom: 3vh;
+    left: 1vw;
+    padding: 0.8em 1.3em;
+    gap: 0.5em;
+  }
+  .arena .vitals strong {
+    display: none;
+  }
+  .arena .enemy {
+    font-size: 10px;
+    min-width: 8em;
+  }
+  .arena .banner {
+    top: 20vh;
+  }
+  .arena .restart {
+    right: calc(3vw + 115px);
+    font-size: 11px;
+    padding: 0 12px;
+  }
+}

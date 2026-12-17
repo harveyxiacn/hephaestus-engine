@@ -1,4 +1,4 @@
-import { Box3, BufferGeometry, Group, Material, Mesh, Texture, Vector3 } from 'three';
+import { Box3, BufferGeometry, Group, Material, Mesh, type Object3D, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export interface GlbStats {
@@ -107,7 +107,7 @@ export function computeGlbStats(group: Group): GlbStats {
 }
 
 /** Frees geometries, materials and textures of every mesh under `root`. */
-export function disposeGroup(root: Group): void {
+export function disposeGroup(root: Object3D): void {
   root.traverse((o) => {
     const m = o as Mesh;
     if (!m.isMesh && !(o as { isLine?: boolean }).isLine && !(o as { isPoints?: boolean }).isPoints) return;

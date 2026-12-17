@@ -42,7 +42,8 @@
 //! Built-in recipes: [`assets::gate_arch_recipe`],
 //! [`assets::kart_chassis_recipe`], [`assets::spatial_pedestal_recipe`],
 //! [`assets::sci_fi_crate_recipe`], [`assets::medieval_tower_recipe`],
-//! [`assets::mech_drone_recipe`].
+//! [`assets::mech_drone_recipe`], [`assets::rust_spider_recipe`],
+//! [`assets::patrol_hound_recipe`], [`assets::elemental_fox_recipe`].
 //!
 //! Besides `.glb` ([`export_glb`]) the kernel exports Wavefront OBJ+MTL
 //! ([`export_obj`]) and OpenUSD ASCII ([`export_usda`]).
