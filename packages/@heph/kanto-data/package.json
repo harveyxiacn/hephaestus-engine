@@ -1,0 +1,11 @@
+{
+  "name": "@heph/kanto-data",
+  "version": "0.1.0",
+  "description": "Gen 1 Kanto 151 creatures, moves, battle/capture/evolution engine and story progression data for Hephaestus Engine",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p tsconfig.json" }
+}

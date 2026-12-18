@@ -12,7 +12,9 @@
     "test": "vitest run",
     "build": "npm run typecheck && npm run build --workspace @heph/web-studio",
     "dev": "npm run dev --workspace @heph/web-studio",
-    "studio": "npm run dev --workspace @heph/web-studio"
+    "studio": "npm run dev --workspace @heph/web-studio",
+    "dev:kanto": "npm run dev --workspace @heph/kanto-3d",
+    "build:kanto": "npm run build --workspace @heph/kanto-3d"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

@@ -32,7 +32,10 @@ async fn hosted_and_authenticated_forge() -> anyhow::Result<()> {
             .error_for_status()?
             .json()
             .await?;
-        assert_eq!(presets.as_array().unwrap().len(), 9);
+        assert_eq!(
+            presets.as_array().unwrap().len(),
+            heph_forge::assets::BUILTIN_RECIPE_NAMES.len()
+        );
         for p in presets.as_array().unwrap() {
             assert_eq!(p["name"], p["recipe"]["name"]);
             heph_forge::ForgeRecipe::from_json(&p["recipe"].to_string())?;

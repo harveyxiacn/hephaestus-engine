@@ -1,0 +1,21 @@
+{
+  "name": "@heph/kanto-3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hephaestus Kanto 3D — Next-Gen 3D Web Pokémon RPG (Pallet Town, Route 1, Viridian City)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5174 --open",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4174",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@heph/kanto-data": "0.1.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "vite": "^6.0.0"
+  }
+}
